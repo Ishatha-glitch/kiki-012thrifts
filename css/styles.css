@@ -6,6 +6,8 @@
 
 /* 1. DESIGN VARIABLES */
 
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
+
 :root {
   --cream: #f5f2eb;
   --cream-dark: #e9e5da;
