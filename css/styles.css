@@ -111,8 +111,7 @@ textarea:focus-visible {
 /* Brand logo */
 
 .logo {
-  display: flex;
-  flex-direction: column;
+  display: block;
   flex-shrink: 0;
   color: var(--charcoal);
   font-size: 25px;
@@ -127,12 +126,12 @@ textarea:focus-visible {
 }
 
 .logo small {
+  display: block;
   margin-top: 6px;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 5px;
 }
-
 /* Navigation links */
 
 .site-header nav {
