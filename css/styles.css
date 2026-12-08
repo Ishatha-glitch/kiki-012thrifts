@@ -869,3 +869,16 @@ textarea:focus-visible {
   }
 }
 
+@media (max-width: 650px) {
+  .site-header .header-actions {
+    order: 1;
+  }
+
+  .site-header .menu-toggle {
+    order: 2;
+  }
+
+  .site-header nav {
+    order: 3;
+  }
+}
