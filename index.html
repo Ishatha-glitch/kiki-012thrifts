@@ -1,1 +1,356 @@
-< !-- KIKI 012THRIFTS Homepage -- >
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="description" content="KIKI 012THRIFTS — Thrift. Discover. Own Your Style.">
+
+  <title>KIKI 012THRIFTS | Own Your Style</title>
+
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/app.js" defer></script>
+</head>
+
+<body>
+
+  <!-- ANNOUNCEMENT BAR -->
+  <div class="announcement">
+    GOOD FINDS. BETTER STORIES. WELCOME TO KIKI 012THRIFTS.
+  </div>
+
+  <!-- HEADER AND NAVIGATION -->
+  <header class="site-header">
+
+    <a href="#home" class="logo">
+      KIKI <span>012</span>
+      <small>THRIFTS</small>
+    </a>
+
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+      ☰
+    </button>
+
+    <nav id="mainNav">
+      <a href="#home">Home</a>
+      <a href="#shop">Shop</a>
+      <a href="#categories">Categories</a>
+      <a href="#story">Our Story</a>
+      <a href="#requests">Find It For Me</a>
+    </nav>
+
+    <div class="header-actions">
+      <a href="#shop" aria-label="Search products">Search</a>
+      <a href="#shop" class="bag-link">
+        Bag (<span id="bagCount">0</span>)
+      </a>
+    </div>
+
+  </header>
+
+  <main>
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="home">
+
+      <div class="hero-content">
+
+        <p class="eyebrow">THE ART OF FINDING YOUR STYLE</p>
+
+        <h1>
+          Good style<br>
+          has a <em>past.</em>
+        </h1>
+
+        <p>
+          One-of-a-kind energy. Pre-loved pieces.
+          Discover fashion that expresses your personality
+          without looking like everyone else.
+        </p>
+
+        <a href="#shop" class="button">
+          Explore the collection →
+        </a>
+
+        <p class="hero-tagline">
+          THRIFT. DISCOVER. OWN YOUR STYLE.
+        </p>
+
+      </div>
+
+      <div class="hero-image">
+        <img
+          src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=85"
+          alt="Fashion editorial outfit"
+        >
+      </div>
+
+    </section>
+
+    <!-- BRAND MESSAGE -->
+    <section class="brand-message">
+      <p>
+        THRIFT FINDS ✳ PERSONAL STYLE ✳
+        SECOND-LIFE FASHION ✳ GOOD ENERGY ONLY ✳
+      </p>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="categories section" id="categories">
+
+      <div class="section-heading">
+        <p class="eyebrow">EXPLORE YOUR STYLE</p>
+        <h2>Shop by <em>category.</em></h2>
+      </div>
+
+      <div class="category-grid">
+
+        <a href="#shop" class="category-card">
+          <img
+            src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80"
+            alt="Casual tops"
+          >
+          <h3>Tops</h3>
+        </a>
+
+        <a href="#shop" class="category-card">
+          <img
+            src="https://images.unsplash.com/photo-1543076447-215ad9ba6923?auto=format&fit=crop&w=600&q=80"
+            alt="Denim and outerwear"
+          >
+          <h3>Outerwear</h3>
+        </a>
+
+        <a href="#shop" class="category-card">
+          <img
+            src="https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=600&q=80"
+            alt="Casual trousers"
+          >
+          <h3>Bottoms</h3>
+        </a>
+
+        <a href="#shop" class="category-card">
+          <img
+            src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=600&q=80"
+            alt="Fashion accessories"
+          >
+          <h3>Accessories</h3>
+        </a>
+
+      </div>
+
+    </section>
+
+    <!-- PRODUCT COLLECTION -->
+    <section class="shop section" id="shop">
+
+      <div class="section-heading">
+        <p class="eyebrow">HANDPICKED FOR YOUR ROTATION</p>
+        <h2>The current <em>rotation.</em></h2>
+        <p>Discover pieces with character and a story.</p>
+      </div>
+
+      <div class="shop-tools">
+
+        <input
+          type="search"
+          id="productSearch"
+          placeholder="Search the collection..."
+          aria-label="Search products"
+        >
+
+        <select id="categoryFilter" aria-label="Filter by category">
+          <option value="all">All categories</option>
+          <option value="tops">Tops</option>
+          <option value="outerwear">Outerwear</option>
+          <option value="bottoms">Bottoms</option>
+          <option value="accessories">Accessories</option>
+        </select>
+
+      </div>
+
+      <p class="preview-notice">
+        Preview collection — sample products for development.
+      </p>
+
+      <div class="product-grid" id="productGrid">
+
+        <article class="product-card" data-category="outerwear">
+          <img
+            src="https://images.unsplash.com/photo-1543076447-215ad9ba6923?auto=format&fit=crop&w=600&q=80"
+            alt="Denim jacket"
+          >
+          <p>OUTERWEAR</p>
+          <h3>Everyday Denim Jacket</h3>
+          <p>Size M</p>
+          <strong>KSh 1,500</strong>
+          <button class="add-to-bag" data-product-id="1">
+            Add to bag
+          </button>
+        </article>
+
+        <article class="product-card" data-category="tops">
+          <img
+            src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80"
+            alt="Graphic T-shirt"
+          >
+          <p>TOPS</p>
+          <h3>Classic Graphic Tee</h3>
+          <p>Size L</p>
+          <strong>KSh 650</strong>
+          <button class="add-to-bag" data-product-id="2">
+            Add to bag
+          </button>
+        </article>
+
+        <article class="product-card" data-category="bottoms">
+          <img
+            src="https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=600&q=80"
+            alt="Casual trousers"
+          >
+          <p>BOTTOMS</p>
+          <h3>Relaxed Cargo Trousers</h3>
+          <p>Waist 32</p>
+          <strong>KSh 1,200</strong>
+          <button class="add-to-bag" data-product-id="3">
+            Add to bag
+          </button>
+        </article>
+
+        <article class="product-card" data-category="tops">
+          <img
+            src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80"
+            alt="Casual hoodie"
+          >
+          <p>TOPS</p>
+          <h3>Streetwear Hoodie</h3>
+          <p>Size M</p>
+          <strong>KSh 950</strong>
+          <button class="add-to-bag" data-product-id="4">
+            Add to bag
+          </button>
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- OUR STORY -->
+    <section class="story section" id="story">
+
+      <div class="story-image">
+        <img
+          src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=900&q=85"
+          alt="Curated clothing collection"
+        >
+      </div>
+
+      <div class="story-content">
+
+        <p class="eyebrow">MORE THAN A GOOD DEAL</p>
+
+        <h2>Wear what moves <em>you.</em></h2>
+
+        <p>
+          Personal style is discovered, not dictated.
+          KIKI 012THRIFTS celebrates the excitement of
+          finding unique pieces, making them your own,
+          and giving fashion another chapter.
+        </p>
+
+        <a href="#shop" class="button">
+          Discover your style →
+        </a>
+
+      </div>
+
+    </section>
+
+    <!-- CUSTOMER CLOTHING REQUEST -->
+    <section class="requests section" id="requests">
+
+      <div class="section-heading">
+        <p class="eyebrow">THE HUNT STARTS WITH YOU</p>
+        <h2>Looking for something <em>specific?</em></h2>
+        <p>
+          Tell us what you want us to look for.
+          Your suggestions help shape future collections.
+        </p>
+      </div>
+
+      <form id="requestForm">
+
+        <label for="requestItem">What are you looking for?</label>
+        <input
+          type="text"
+          id="requestItem"
+          name="item"
+          placeholder="e.g. Oversized denim jacket"
+          required
+        >
+
+        <label for="requestSize">Preferred size</label>
+        <select id="requestSize" name="size" required>
+          <option value="">Choose your size</option>
+          <option>XS</option>
+          <option>S</option>
+          <option>M</option>
+          <option>L</option>
+          <option>XL</option>
+          <option>XXL</option>
+          <option>Any size</option>
+        </select>
+
+        <label for="requestBudget">Your budget (KSh)</label>
+        <input
+          type="number"
+          id="requestBudget"
+          name="budget"
+          min="0"
+          placeholder="e.g. 1500"
+          required
+        >
+
+        <label for="requestDetails">Additional details</label>
+        <textarea
+          id="requestDetails"
+          name="details"
+          placeholder="Colour, style, fit or other details..."
+        ></textarea>
+
+        <button type="submit" class="button">
+          Send my suggestion →
+        </button>
+
+        <p class="form-note">
+          Preview form. Requests will be connected to the database later.
+        </p>
+
+      </form>
+
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+
+    <a href="#home" class="logo">
+      KIKI <span>012</span>
+      <small>THRIFTS</small>
+    </a>
+
+    <p>THRIFT. DISCOVER. OWN YOUR STYLE.</p>
+
+    <p>
+      © <span id="currentYear"></span> KIKI 012THRIFTS.
+      All rights reserved.
+    </p>
+
+  </footer>
+
+</body>
+</html>
+
