@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="KIKI 012THRIFTS business management dashboard.">
+  <title>Admin Dashboard | KIKI 012THRIFTS</title>
+
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="js/admin.js" defer></script>
+</head>
+
+<body class="admin-body">
+
+  <div class="admin-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+
+      <a href="index.html" class="admin-logo">
+        KIKI <span>012</span>
+        <small>THRIFTS ADMIN</small>
+      </a>
+
+      <p class="sidebar-label">MANAGEMENT</p>
+
+      <nav class="admin-nav">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#products">Products</a>
+        <a href="#suggestions">Customer suggestions</a>
+        <a href="#inventory">Stock management</a>
+        <a href="#sales">Sales analytics</a>
+        <a href="#transactions">Transactions</a>
+        <a href="#deliveries">Orders & deliveries</a>
+        <a href="#pickups">Pickup stations</a>
+        <a href="#traffic">Website traffic</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a href="index.html">View customer website ↗</a>
+        <p>KIKI 012THRIFTS</p>
+        <small>Business management</small>
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="admin-main">
+
+      <!-- TOP BAR -->
+      <header class="admin-topbar">
+        <div>
+          <p class="admin-eyebrow">BUSINESS CONTROL CENTRE</p>
+          <h1>Dashboard overview</h1>
+        </div>
+
+        <div class="admin-top-actions">
+          <span class="admin-status">Preview mode</span>
+          <div class="admin-avatar">A</div>
+        </div>
+      </header>
+
+      <!-- OVERVIEW -->
+      <section class="admin-section" id="overview">
+
+        <div class="section-intro">
+          <div>
+            <h2>Business performance</h2>
+            <p>Your store's key figures at a glance.</p>
+          </div>
+
+          <span class="period-label">All-time overview</span>
+        </div>
+
+        <div class="stats-grid">
+
+          <article class="stat-card">
+            <p>Total revenue</p>
+            <h3 id="totalRevenue">—</h3>
+            <small>Confirmed sales only</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Total orders</p>
+            <h3 id="totalOrders">—</h3>
+            <small>Orders received</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Available stock</p>
+            <h3 id="availableStock">—</h3>
+            <small>Pieces currently available</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Website visits</p>
+            <h3 id="siteVisits">—</h3>
+            <small>Tracked visits</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Pending payments</p>
+            <h3 id="pendingPayments">—</h3>
+            <small>Awaiting confirmation</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Pending deliveries</p>
+            <h3 id="pendingDeliveries">—</h3>
+            <small>Awaiting completion</small>
+          </article>
+
+        </div>
+
+        <div class="admin-notice">
+          <strong>Dashboard preview</strong>
+          <p>
+            Business figures will appear here after the dashboard
+            is connected to the live store database.
+          </p>
+        </div>
+
+      </section>
+
+      <!-- QUICK ACTIONS -->
+      <section class="admin-section">
+
+        <div class="section-intro">
+          <div>
+            <h2>Quick actions</h2>
+            <p>Shortcuts to frequently used management areas.</p>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <a href="#products">＋ Post a product</a>
+          <a href="#suggestions">View suggestions</a>
+          <a href="#inventory">Check stock</a>
+          <a href="#deliveries">Manage deliveries</a>
+        </div>
+
+      </section>
+
+      <!-- PRODUCTS -->
+      <section class="admin-section" id="products">
+
+        <div class="section-intro">
+          <div>
+            <h2>Product management</h2>
+            <p>Create, edit and manage your clothing listings.</p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Store products</h3>
+            <span>Product catalogue</span>
+          </div>
+
+          <div class="empty-state">
+            <h3>Product management is coming next</h3>
+            <p>
+              This area will allow you to upload product photos,
+              descriptions, sizes, prices, categories and stock quantities.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- CUSTOMER SUGGESTIONS -->
+      <section class="admin-section" id="suggestions">
+
+        <div class="section-intro">
+          <div>
+            <h2>Customer suggestions</h2>
+            <p>Review clothing and fashion items customers want you to find.</p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Suggestion requests</h3>
+            <span>Pending review</span>
+          </div>
+
+          <div class="empty-state">
+            <h3>No live suggestions connected yet</h3>
+            <p>
+              Customer requests, reference photos, budgets and
+              suggestion statuses will appear here.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- INVENTORY -->
+      <section class="admin-section" id="inventory">
+
+        <div class="section-intro">
+          <div>
+            <h2>Stock management</h2>
+            <p>Monitor every item brought into the business and sold.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <p>Stock received</p>
+            <h3 id="stockReceived">—</h3>
+            <small>Total pieces added</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Stock sold</p>
+            <h3 id="stockSold">—</h3>
+            <small>Total pieces sold</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Reserved stock</p>
+            <h3 id="reservedStock">—</h3>
+            <small>Held for customers</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Stock value</p>
+            <h3 id="stockValue">—</h3>
+            <small>Value of available stock</small>
+          </article>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Inventory records</h3>
+            <span>Stock history</span>
+          </div>
+
+          <div class="empty-state">
+            <h3>Inventory records will appear here</h3>
+            <p>
+              Each product will have its own stock summary,
+              purchase cost, selling price, quantities and movement history.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SALES ANALYTICS -->
+      <section class="admin-section" id="sales">
+
+        <div class="section-intro">
+          <div>
+            <h2>Sales analytics</h2>
+            <p>Understand what is selling and what needs attention.</p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Product sales ranking</h3>
+            <span>Most sold to least sold</span>
+          </div>
+
+          <div class="empty-state">
+            <h3>Sales rankings will appear here</h3>
+            <p>
+              Compare products by units sold, revenue generated,
+              profit and sales performance over time.
+            </p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Stock movement analytics</h3>
+            <span>Stock brought in versus stock sold</span>
+          </div>
+
+          <div class="empty-state">
+            <p>
+              Visual reports will show stock received, sold,
+              remaining, returned and adjusted.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TRANSACTIONS -->
+      <section class="admin-section" id="transactions">
+
+        <div class="section-intro">
+          <div>
+            <h2>Transactions and payments</h2>
+            <p>Track customer payments and financial activity.</p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Payment records</h3>
+            <span>M-Pesa and card payments</span>
+          </div>
+
+          <div class="empty-state">
+            <h3>No live transactions connected yet</h3>
+            <p>
+              Pending, confirmed, failed and refunded payments
+              will be recorded and displayed here.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ORDERS AND DELIVERIES -->
+      <section class="admin-section" id="deliveries">
+
+        <div class="section-intro">
+          <div>
+            <h2>Orders and deliveries</h2>
+            <p>Follow each order from placement to completion.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <p>New orders</p>
+            <h3 id="newOrders">—</h3>
+            <small>Awaiting processing</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Awaiting dispatch</p>
+            <h3 id="awaitingDispatch">—</h3>
+            <small>Not yet sent out</small>
+          </article>
+
+          <article class="stat-card">
+            <p>In transit</p>
+            <h3 id="inTransit">—</h3>
+            <small>Being delivered</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Completed</p>
+            <h3 id="completedOrders">—</h3>
+            <small>Delivered or collected</small>
+          </article>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Order fulfilment records</h3>
+            <span>Delivery and pickup status</span>
+          </div>
+
+          <div class="empty-state">
+            <p>
+              Manage pending deliveries, confirmed deliveries,
+              completed deliveries and customer pickups here.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- PICKUP STATIONS -->
+      <section class="admin-section" id="pickups">
+
+        <div class="section-intro">
+          <div>
+            <h2>Pickup stations</h2>
+            <p>Manage the places where customers can collect orders.</p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Available collection points</h3>
+            <span>Pickup locations</span>
+          </div>
+
+          <div class="empty-state">
+            <h3>No pickup stations added yet</h3>
+            <p>
+              Add station names, locations, contact details,
+              operating hours and availability.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- WEBSITE TRAFFIC -->
+      <section class="admin-section" id="traffic">
+
+        <div class="section-intro">
+          <div>
+            <h2>Website traffic and leads</h2>
+            <p>Understand how customers discover and use your store.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <p>Total visits</p>
+            <h3 id="totalVisits">—</h3>
+            <small>All tracked visits</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Unique visitors</p>
+            <h3 id="uniqueVisitors">—</h3>
+            <small>Estimated distinct visitors</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Product views</p>
+            <h3 id="productViews">—</h3>
+            <small>Product page activity</small>
+          </article>
+
+          <article class="stat-card">
+            <p>Checkout starts</p>
+            <h3 id="checkoutStarts">—</h3>
+            <small>Customers entering checkout</small>
+          </article>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <h3>Visitor activity</h3>
+            <span>Website analytics</span>
+          </div>
+
+          <div class="empty-state">
+            <p>
+              Traffic sources, popular pages, product interest
+              and checkout conversion reports will appear here.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="admin-footer">
+        <p>KIKI 012THRIFTS — Business Management System</p>
+        <p>Admin dashboard preview</p>
+      </footer>
+
+    </main>
+
+  </div>
+
+</body>
+</html>
