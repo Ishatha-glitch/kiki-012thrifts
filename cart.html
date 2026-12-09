@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="description" content="Your shopping bag at KIKI 012THRIFTS.">
+
+  <title>Your Shopping Bag | KIKI 012THRIFTS</title>
+
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/cart.js" defer></script>
+
+  <style>
+    .cart-page {
+      width: min(1000px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 70px 0 100px;
+    }
+
+    .cart-heading {
+      margin-bottom: 35px;
+    }
+
+    .cart-heading h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(38px, 6vw, 60px);
+      font-weight: 500;
+    }
+
+    .cart-heading p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .cart-items {
+      display: grid;
+      gap: 18px;
+    }
+
+    .cart-item {
+      display: grid;
+      grid-template-columns: 115px 1fr auto;
+      align-items: center;
+      gap: 22px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cart-item img {
+      width: 115px;
+      height: 135px;
+      object-fit: cover;
+      background: var(--cream-dark);
+    }
+
+    .cart-item-info h2 {
+      margin-bottom: 7px;
+      font-size: 15px;
+    }
+
+    .cart-item-info p {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .cart-item-price {
+      margin-top: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .remove-item {
+      margin-top: 12px;
+      padding: 5px 0;
+      border: 0;
+      background: transparent;
+      color: #a13d32;
+      font-size: 10px;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .cart-summary {
+      max-width: 380px;
+      margin: 35px 0 0 auto;
+      padding: 25px;
+      border: 1px solid var(--border);
+      background: var(--white);
+    }
+
+    .cart-summary h2 {
+      margin-bottom: 20px;
+      font-family: var(--font-heading);
+      font-size: 25px;
+      font-weight: 500;
+    }
+
+    .cart-total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .cart-total-row strong {
+      font-size: 15px;
+    }
+
+    .checkout-button {
+      width: 100%;
+      margin-top: 18px;
+    }
+
+    .cart-empty {
+      padding: 60px 20px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      text-align: center;
+    }
+
+    .cart-empty h2 {
+      margin-bottom: 10px;
+      font-family: var(--font-heading);
+      font-size: 30px;
+      font-weight: 500;
+    }
+
+    .cart-empty p {
+      margin-bottom: 22px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .cart-notice {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 600px) {
+      .cart-page {
+        padding-top: 45px;
+      }
+
+      .cart-item {
+        grid-template-columns: 85px 1fr;
+        gap: 13px;
+      }
+
+      .cart-item img {
+        width: 85px;
+        height: 110px;
+      }
+
+      .cart-item-price {
+        font-size: 12px;
+      }
+
+      .cart-summary {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ANNOUNCEMENT BAR -->
+  <div class="announcement">
+    GOOD FINDS. BETTER STORIES. WELCOME TO KIKI 012THRIFTS.
+  </div>
+
+  <!-- HEADER -->
+  <header class="site-header">
+
+    <a href="index.html" class="logo">
+      KIKI <span>012</span>
+      <small>THRIFTS</small>
+    </a>
+
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#shop">Shop</a>
+      <a href="index.html#categories">Categories</a>
+      <a href="index.html#story">Our Story</a>
+    </nav>
+
+    <div class="header-actions">
+      <a href="cart.html" class="bag-link">
+        Bag (<span id="bagCount">0</span>)
+      </a>
+    </div>
+
+  </header>
+
+  <main class="cart-page">
+
+    <div class="cart-heading">
+      <p class="eyebrow">YOUR SELECTED FINDS</p>
+      <h1>Your shopping bag.</h1>
+      <p>Review your pieces before moving to checkout.</p>
+    </div>
+
+    <!-- PRODUCTS WILL BE DISPLAYED HERE -->
+    <div
+      class="cart-items"
+      id="cartItems"
+      aria-live="polite"
+    ></div>
+
+    <!-- EMPTY BAG MESSAGE -->
+    <div class="cart-empty" id="emptyCart" hidden>
+      <h2>Your bag is waiting.</h2>
+      <p>You haven't added any thrift finds yet.</p>
+
+      <a href="index.html#shop" class="button">
+        Explore the collection →
+      </a>
+    </div>
+
+    <!-- ORDER SUMMARY -->
+    <section class="cart-summary" id="cartSummary" hidden>
+
+      <h2>Order summary</h2>
+
+      <div class="cart-total-row">
+        <span>Items</span>
+        <span id="cartItemCount">0</span>
+      </div>
+
+      <div class="cart-total-row">
+        <strong>Total</strong>
+        <strong id="cartTotal">KSh 0</strong>
+      </div>
+
+      <button
+        type="button"
+        class="button checkout-button"
+        id="checkoutButton"
+        disabled
+      >
+        Checkout coming soon
+      </button>
+
+      <p class="cart-notice">
+        This is a front-end preview. Checkout, delivery fees
+        and payments will be connected in a later stage.
+      </p>
+
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+
+    <a href="index.html" class="logo">
+      KIKI <span>012</span>
+      <small>THRIFTS</small>
+    </a>
+
+    <p>THRIFT. DISCOVER. OWN YOUR STYLE.</p>
+
+    <p>
+      © <span id="currentYear"></span> KIKI 012THRIFTS.
+      All rights reserved.
+    </p>
+
+  </footer>
+
+</body>
+</html>
