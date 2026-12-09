@@ -1,0 +1,634 @@
+
+/* =========================================
+   KIKI 012THRIFTS
+   ADMIN DASHBOARD STYLES
+   ========================================= */
+
+/* 1. DESIGN VARIABLES */
+
+:root {
+  --admin-cream: #f5f2eb;
+  --admin-cream-dark: #e9e5da;
+  --admin-charcoal: #20231f;
+  --admin-olive: #82952e;
+  --admin-lime: #d9ef71;
+  --admin-muted: #77796f;
+  --admin-border: #dedbd1;
+  --admin-white: #fffefa;
+  --admin-red: #b84b40;
+  --admin-green: #557b38;
+
+  --admin-font: "DM Sans", Arial, sans-serif;
+  --admin-heading: "Playfair Display", Georgia, serif;
+}
+
+/* 2. RESET */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 35px;
+}
+
+body.admin-body {
+  min-height: 100vh;
+  background: var(--admin-cream);
+  color: var(--admin-charcoal);
+  font-family: var(--admin-font);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 3. MAIN LAYOUT */
+
+.admin-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+
+/* 4. SIDEBAR */
+
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 20px 22px;
+  overflow-y: auto;
+  background: var(--admin-charcoal);
+  color: var(--admin-white);
+}
+
+.admin-logo {
+  display: block;
+  width: fit-content;
+  margin: 0 0 55px 8px;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+.admin-logo > span {
+  color: var(--admin-lime);
+}
+
+.admin-logo small {
+  display: block;
+  margin-top: 8px;
+  color: #c6c7bd;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.sidebar-label {
+  margin: 0 0 14px 10px;
+  color: #a6a99b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.admin-nav {
+  display: grid;
+  gap: 5px;
+}
+
+.admin-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 43px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  color: #d2d3cb;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.admin-nav a:hover,
+.admin-nav a.active {
+  background: rgba(217, 239, 113, 0.13);
+  color: var(--admin-lime);
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 22px 8px 0;
+  border-top: 1px solid #41443c;
+}
+
+.sidebar-bottom a {
+  display: inline-block;
+  margin-bottom: 23px;
+  color: var(--admin-lime);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sidebar-bottom p {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.sidebar-bottom small {
+  color: #a6a99b;
+  font-size: 9px;
+}
+
+/* 5. MAIN CONTENT */
+
+.admin-main {
+  width: 100%;
+  max-width: 1600px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 35px 42px 30px;
+}
+
+/* 6. TOP BAR */
+
+.admin-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 42px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-eyebrow {
+  margin-bottom: 7px;
+  color: var(--admin-olive);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.admin-topbar h1 {
+  font-family: var(--admin-heading);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.admin-status {
+  padding: 7px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 30px;
+  background: var(--admin-white);
+  color: var(--admin-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.admin-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--admin-lime);
+  color: var(--admin-charcoal);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* 7. DASHBOARD SECTIONS */
+
+.admin-section {
+  margin-bottom: 48px;
+  scroll-margin-top: 30px;
+}
+
+.section-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.section-intro h2 {
+  font-family: var(--admin-heading);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.section-intro p {
+  margin-top: 5px;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+.period-label {
+  padding: 8px 12px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-white);
+  color: var(--admin-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* 8. STATISTICS CARDS */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.stat-card {
+  min-width: 0;
+  min-height: 135px;
+  padding: 20px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-white);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(32, 35, 31, 0.06);
+}
+
+.stat-card p {
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.stat-card h3 {
+  margin: 12px 0 5px;
+  font-size: clamp(21px, 2.5vw, 29px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+
+.stat-card small {
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+
+/* 9. ADMIN NOTICE */
+
+.admin-notice {
+  margin-top: 18px;
+  padding: 19px 21px;
+  border-left: 4px solid var(--admin-olive);
+  background: #edf0df;
+}
+
+.admin-notice strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+
+.admin-notice p {
+  color: #65685d;
+  font-size: 10px;
+  line-height: 1.8;
+}
+
+/* 10. QUICK ACTIONS */
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quick-actions a {
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-charcoal);
+  color: var(--admin-white);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.quick-actions a:hover {
+  background: var(--admin-olive);
+}
+
+/* 11. MANAGEMENT PANELS */
+
+.admin-panel {
+  margin-top: 17px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-white);
+}
+
+.panel-heading {
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 21px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.panel-heading h3 {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.panel-heading span {
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+
+.empty-state {
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.empty-state p {
+  max-width: 470px;
+  color: var(--admin-muted);
+  font-size: 10px;
+  line-height: 1.9;
+}
+
+/* 12. FOOTER */
+
+.admin-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 0 5px;
+  border-top: 1px solid var(--admin-border);
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+
+/* 13. TABLE FOUNDATION
+   Used when product, order and stock tables are added.
+*/
+
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 14px 17px;
+  border-bottom: 1px solid var(--admin-border);
+  font-size: 10px;
+}
+
+.admin-table th {
+  background: var(--admin-cream);
+  color: var(--admin-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 14. STATUS LABEL FOUNDATION */
+
+.status-label {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 30px;
+  background: var(--admin-cream-dark);
+  color: var(--admin-charcoal);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.status-label.pending {
+  background: #f7edcf;
+  color: #84651d;
+}
+
+.status-label.confirmed {
+  background: #e4edda;
+  color: var(--admin-green);
+}
+
+.status-label.failed {
+  background: #f5e1dd;
+  color: var(--admin-red);
+}
+
+/* 15. RESPONSIVE TABLET */
+
+@media (max-width: 1100px) {
+
+  .admin-layout {
+    grid-template-columns: 215px minmax(0, 1fr);
+  }
+
+  .admin-main {
+    padding: 30px 25px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+/* 16. RESPONSIVE MOBILE */
+
+@media (max-width: 700px) {
+
+  .admin-layout {
+    display: block;
+  }
+
+  .admin-sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 20px;
+    overflow: visible;
+  }
+
+  .admin-logo {
+    margin: 0 0 20px;
+    font-size: 24px;
+  }
+
+  .sidebar-label {
+    margin-bottom: 9px;
+  }
+
+  .admin-nav {
+    display: flex;
+    gap: 7px;
+    padding-bottom: 5px;
+    overflow-x: auto;
+  }
+
+  .admin-nav a {
+    min-height: 36px;
+    flex-shrink: 0;
+    padding: 8px 11px;
+    border: 1px solid #41443c;
+    font-size: 9px;
+  }
+
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .admin-main {
+    padding: 25px 18px;
+  }
+
+  .admin-topbar {
+    margin-bottom: 30px;
+  }
+
+  .admin-topbar h1 {
+    font-size: 30px;
+  }
+
+  .section-intro h2 {
+    font-size: 23px;
+  }
+
+}
+
+@media (max-width: 450px) {
+
+  .admin-main {
+    padding: 22px 13px;
+  }
+
+  .admin-topbar {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .admin-topbar h1 {
+    font-size: 25px;
+  }
+
+  .admin-top-actions {
+    gap: 7px;
+  }
+
+  .admin-status {
+    padding: 6px 8px;
+    font-size: 8px;
+  }
+
+  .admin-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .stat-card {
+    min-height: 120px;
+    padding: 13px;
+  }
+
+  .stat-card h3 {
+    font-size: 21px;
+  }
+
+  .quick-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .quick-actions a {
+    min-height: 60px;
+    font-size: 9px;
+  }
+
+  .section-intro {
+    align-items: flex-start;
+  }
+
+  .period-label {
+    font-size: 8px;
+  }
+
+  .panel-heading {
+    padding: 13px;
+  }
+
+  .admin-footer {
+    flex-direction: column;
+  }
+
+}
