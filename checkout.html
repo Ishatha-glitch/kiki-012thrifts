@@ -1,0 +1,363 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Secure checkout preview at KIKI 012THRIFTS.">
+  <title>Checkout | KIKI 012THRIFTS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/checkout.js" defer></script>
+
+  <style>
+    .checkout-page {
+      width: min(1100px, calc(100% - 40px));
+      margin: auto;
+      padding: 65px 0 100px;
+    }
+
+    .checkout-heading { margin-bottom: 35px; }
+
+    .checkout-heading h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(38px, 6vw, 58px);
+      font-weight: 500;
+    }
+
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      align-items: start;
+      gap: 35px;
+    }
+
+    .checkout-form,
+    .checkout-summary {
+      padding: 28px;
+      border: 1px solid var(--border);
+      background: var(--white);
+    }
+
+    .checkout-section { margin-bottom: 32px; }
+
+    .checkout-section h2,
+    .checkout-summary h2 {
+      margin-bottom: 18px;
+      font-family: var(--font-heading);
+      font-size: 25px;
+      font-weight: 500;
+    }
+
+    .checkout-form label {
+      display: block;
+      margin: 15px 0 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .checkout-form input,
+    .checkout-form select,
+    .checkout-form textarea {
+      width: 100%;
+      min-height: 45px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--charcoal);
+      font-size: 12px;
+    }
+
+    .checkout-form textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    .choice-card {
+      display: flex !important;
+      align-items: flex-start;
+      gap: 11px;
+      margin: 10px 0 !important;
+      padding: 14px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .choice-card input {
+      width: auto;
+      min-height: auto;
+      margin-top: 3px;
+      accent-color: var(--olive);
+    }
+
+    .choice-card strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 12px;
+    }
+
+    .choice-card small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+
+    .checkout-summary {
+      position: sticky;
+      top: 110px;
+    }
+
+    .summary-product {
+      display: grid;
+      grid-template-columns: 65px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-product img {
+      width: 65px;
+      height: 75px;
+      object-fit: cover;
+    }
+
+    .summary-product h3 { font-size: 11px; }
+
+    .summary-product p {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .summary-product strong { font-size: 11px; }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .summary-total.final strong { font-size: 17px; }
+
+    .checkout-notice {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .place-order-button {
+      width: 100%;
+      margin-top: 22px;
+    }
+
+    .checkout-feedback {
+      margin-top: 20px;
+      padding: 16px;
+      border: 1px solid var(--olive);
+      background: var(--cream);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .checkout-feedback h3 {
+      margin-bottom: 7px;
+      font-family: var(--font-heading);
+      font-size: 20px;
+    }
+
+    .back-to-bag {
+      display: inline-block;
+      margin-top: 20px;
+      color: var(--olive);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 800px) {
+      .checkout-layout { grid-template-columns: 1fr; }
+      .checkout-summary { position: static; }
+    }
+
+    @media (max-width: 500px) {
+      .checkout-form,
+      .checkout-summary { padding: 20px 16px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="announcement">
+    GOOD FINDS. BETTER STORIES. WELCOME TO KIKI 012THRIFTS.
+  </div>
+
+  <header class="site-header">
+    <a href="index.html" class="logo">
+      KIKI <span>012</span>
+      <small>THRIFTS</small>
+    </a>
+
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#shop">Shop</a>
+      <a href="cart.html">Shopping Bag</a>
+    </nav>
+
+    <div class="header-actions">
+      <a href="cart.html" class="bag-link">
+        Bag (<span id="bagCount">0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="checkout-page">
+    <div class="checkout-heading">
+      <p class="eyebrow">ALMOST YOURS</p>
+      <h1>Checkout.</h1>
+      <p>Enter your details and choose how you would like to receive and pay for your order.</p>
+    </div>
+
+    <div class="checkout-layout">
+      <form class="checkout-form" id="checkoutForm">
+
+        <section class="checkout-section">
+          <h2>1. Contact information</h2>
+
+          <label for="customerName">Full name *</label>
+          <input id="customerName" name="customerName" type="text"
+            autocomplete="name" required maxlength="100"
+            placeholder="Enter your full name">
+
+          <label for="customerPhone">Phone number *</label>
+          <input id="customerPhone" name="customerPhone" type="tel"
+            autocomplete="tel" required maxlength="20"
+            placeholder="e.g. 07XXXXXXXX or 2547XXXXXXXX">
+
+          <label for="customerEmail">Email address *</label>
+          <input id="customerEmail" name="customerEmail" type="email"
+            autocomplete="email" required maxlength="150"
+            placeholder="you@example.com">
+        </section>
+
+        <section class="checkout-section">
+          <h2>2. Delivery or pickup</h2>
+
+          <label class="choice-card">
+            <input type="radio" name="fulfilment" value="delivery" required>
+            <span>
+              <strong>Delivery to my location</strong>
+              <small>Have your order delivered to your preferred address.</small>
+            </span>
+          </label>
+
+          <label class="choice-card">
+            <input type="radio" name="fulfilment" value="pickup" required>
+            <span>
+              <strong>Pickup</strong>
+              <small>Arrange to collect your order from an agreed pickup point.</small>
+            </span>
+          </label>
+
+          <div id="deliveryFields" hidden>
+            <label for="deliveryCounty">County *</label>
+            <input id="deliveryCounty" name="deliveryCounty"
+              autocomplete="address-level1" placeholder="Your county">
+
+            <label for="deliveryTown">Town or area *</label>
+            <input id="deliveryTown" name="deliveryTown"
+              autocomplete="address-level2" placeholder="Your town or area">
+
+            <label for="deliveryAddress">Estate, street and building details *</label>
+            <textarea id="deliveryAddress" name="deliveryAddress"
+              placeholder="Enter your estate, street, building and any useful directions"></textarea>
+          </div>
+
+          <div id="pickupFields" hidden>
+            <label for="pickupArea">Preferred pickup area or point *</label>
+            <input id="pickupArea" name="pickupArea"
+              placeholder="Tell us your preferred pickup area">
+            <p class="checkout-notice">
+              The pickup point and collection arrangements will be confirmed with you.
+            </p>
+          </div>
+        </section>
+
+        <section class="checkout-section">
+          <h2>3. Payment method</h2>
+
+          <label class="choice-card">
+            <input type="radio" name="paymentMethod" value="mpesa" required>
+            <span>
+              <strong>M-Pesa</strong>
+              <small>Payment by M-Pesa. Payment instructions are not connected yet.</small>
+            </span>
+          </label>
+
+          <label class="choice-card">
+            <input type="radio" name="paymentMethod" value="card" required>
+            <span>
+              <strong>Debit or credit card</strong>
+              <small>Card payments will be handled by a secure payment provider when connected.</small>
+            </span>
+          </label>
+        </section>
+
+        <button class="button place-order-button" type="submit">
+          Review my order
+        </button>
+
+        <div id="checkoutFeedback" class="checkout-feedback"
+          role="status" aria-live="polite" hidden></div>
+
+        <a class="back-to-bag" href="cart.html">← Return to shopping bag</a>
+      </form>
+
+      <aside class="checkout-summary">
+        <h2>Your order</h2>
+
+        <div id="checkoutItems"></div>
+
+        <div class="summary-total">
+          <span>Items</span>
+          <span id="checkoutItemCount">0</span>
+        </div>
+
+        <div class="summary-total">
+          <span>Subtotal</span>
+          <strong id="checkoutSubtotal">KSh 0</strong>
+        </div>
+
+        <div class="summary-total">
+          <span>Delivery fee</span>
+          <span>To be confirmed</span>
+        </div>
+
+        <div class="summary-total final">
+          <strong>Items total</strong>
+          <strong id="checkoutTotal">KSh 0</strong>
+        </div>
+
+        <p class="checkout-notice">
+          The displayed total is the item subtotal only. Any delivery
+          charge will be confirmed before an actual order is finalised.
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <a href="index.html" class="logo">
+      KIKI <span>012</span>
+      <small>THRIFTS</small>
+    </a>
+    <p>THRIFT. DISCOVER. OWN YOUR STYLE.</p>
+    <p>© <span id="currentYear"></span> KIKI 012THRIFTS.</p>
+  </footer>
+</body>
+</html>
