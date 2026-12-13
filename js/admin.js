@@ -1,64 +1,49 @@
 
 "use strict";
 
-/*
-  KIKI 012THRIFTS
-  ADMIN DASHBOARD
-
-  Product drafts are stored locally in this browser.
-  Product photos are stored in IndexedDB.
-  Products are NOT yet published to the customer website.
+/* KIKI 012THRIFTS — Admin Dashboard
+   Product drafts and photos remain local to this browser.
 */
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  // ========================================
   // 1. DASHBOARD NAVIGATION
-  // ========================================
-
   const navLinks = document.querySelectorAll(".admin-nav a");
-  const sections = document.querySelectorAll(
-    ".admin-main .admin-section[id]"
-  );
+  const sections = document.querySelectorAll(".admin-main .admin-section[id]");
 
-  function setActiveLink(sectionId) {
-    navLinks.forEach((link) => {
-      const active = link.getAttribute("href") === `#${sectionId}`;
+  function setActiveLink(id) {
+    navLinks.forEach(link => {
+      const active = link.getAttribute("href") === `#${id}`;
       link.classList.toggle("active", active);
 
-      if (active) {
-        link.setAttribute("aria-current", "location");
-      } else {
-        link.removeAttribute("aria-current");
-      }
+      if (active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
     });
   }
 
-  navLinks.forEach((link) => {
+  navLinks.forEach(link => {
     link.addEventListener("click", () => {
       setActiveLink(link.getAttribute("href").replace("#", ""));
     });
   });
 
   if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver(entries => {
       const visible = entries
-        .filter((entry) => entry.isIntersecting)
+        .filter(entry => entry.isIntersecting)
         .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
 
-      if (visible.length) {
-        setActiveLink(visible[0].target.id);
-      }
+      if (visible.length) setActiveLink(visible[0].target.id);
     }, {
       rootMargin: "-15% 0px -65% 0px",
       threshold: [0, 0.1, 0.25, 0.5, 0.75, 1]
     });
 
-    sections.forEach((section) => observer.observe(section));
+    sections.forEach(section => observer.observe(section));
   }
 
   function activateHashSection() {
-    const id = window.location.hash.replace("#", "");
+    const id = location.hash.replace("#", "");
     setActiveLink(
       id && document.getElementById(id) ? id : "overview"
     );
@@ -68,22 +53,16 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("hashchange", activateHashSection);
 
 
-  // ========================================
-  // 2. PRODUCT DRAFT METADATA
-  // ========================================
-
-  const DRAFT_STORAGE_KEY = "kiki012_admin_product_drafts_v1";
+  // 2. PRODUCT DRAFT STORAGE
+  const STORAGE_KEY = "kiki012_admin_product_drafts_v1";
 
   function loadDrafts() {
     try {
-      const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (!saved) return [];
-
-      const parsed = JSON.parse(saved);
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
       return Array.isArray(parsed) ? parsed : [];
-
     } catch (error) {
-      console.warn("Could not load product drafts.", error);
+      console.error("Could not load drafts:", error);
       return [];
     }
   }
@@ -92,125 +71,111 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function saveDrafts() {
     try {
-      localStorage.setItem(
-        DRAFT_STORAGE_KEY,
-        JSON.stringify(productDrafts)
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(productDrafts));
       return true;
-
     } catch (error) {
-      console.error("Could not save product drafts.", error);
+      console.error("Could not save drafts:", error);
       return false;
     }
   }
 
 
-  // ========================================
-  // 3. IMAGE DATABASE (INDEXEDDB)
-  // ========================================
-
+  // 3. PRODUCT PHOTO DATABASE
   const DB_NAME = "kiki012_admin_database";
+  const STORE_NAME = "productImages";
   const DB_VERSION = 1;
-  const IMAGE_STORE = "productImages";
 
-  function openImageDatabase() {
+  function openDatabase() {
     return new Promise((resolve, reject) => {
-
       if (!("indexedDB" in window)) {
-        reject(new Error("Your browser does not support local image storage."));
+        reject(new Error("Your browser does not support local photo storage."));
         return;
       }
 
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
       request.onupgradeneeded = () => {
-        const database = request.result;
+        const db = request.result;
 
-        if (!database.objectStoreNames.contains(IMAGE_STORE)) {
-          database.createObjectStore(IMAGE_STORE);
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
         }
       };
 
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
-
     });
   }
 
-  async function saveProductImage(productId, imageBlob) {
-    const database = await openImageDatabase();
+  async function saveProductImage(id, blob) {
+    const db = await openDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(IMAGE_STORE, "readwrite");
-
-      transaction.objectStore(IMAGE_STORE).put(imageBlob, productId);
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put(blob, id);
 
       transaction.oncomplete = () => {
-        database.close();
-        resolve(true);
+        db.close();
+        resolve();
       };
 
       transaction.onerror = () => {
-        database.close();
+        db.close();
         reject(transaction.error);
       };
 
       transaction.onabort = () => {
-        database.close();
-        reject(transaction.error || new Error("Image storage failed."));
+        db.close();
+        reject(transaction.error || new Error("Photo could not be saved."));
       };
     });
   }
 
-  async function getProductImage(productId) {
-    const database = await openImageDatabase();
+  async function getProductImage(id) {
+    const db = await openDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(IMAGE_STORE, "readonly");
-      const request = transaction.objectStore(IMAGE_STORE).get(productId);
+      const transaction = db.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(id);
 
       request.onsuccess = () => {
-        const image = request.result || null;
-        database.close();
-        resolve(image);
+        const result = request.result || null;
+        db.close();
+        resolve(result);
       };
 
       request.onerror = () => {
-        database.close();
+        db.close();
         reject(request.error);
       };
     });
   }
 
-  async function deleteProductImage(productId) {
-    const database = await openImageDatabase();
+  async function deleteProductImage(id) {
+    const db = await openDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(IMAGE_STORE, "readwrite");
-
-      transaction.objectStore(IMAGE_STORE).delete(productId);
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).delete(id);
 
       transaction.oncomplete = () => {
-        database.close();
-        resolve(true);
+        db.close();
+        resolve();
       };
 
       transaction.onerror = () => {
-        database.close();
+        db.close();
         reject(transaction.error);
       };
     });
   }
 
 
-  // ========================================
-  // 4. FIND PRODUCT MANAGEMENT SECTION
-  // ========================================
-
+  // 4. FIND PRODUCT SECTION
   const productsSection = document.getElementById("products");
 
   if (!productsSection) {
-    console.warn("Product management section was not found.");
+    console.warn("Products section was not found.");
     return;
   }
 
@@ -221,9 +186,11 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+
+  // 5. PRODUCT FORM
   productPanel.innerHTML = `
     <div class="panel-heading">
-      <h3>Add a product</h3>
+      <h3 id="productFormHeading">Add a product</h3>
       <span>Local draft mode</span>
     </div>
 
@@ -232,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="admin-notice product-notice">
         <strong>Draft mode — not published</strong>
         <p>
-          Products and photos are saved only in this browser.
+          Products and photos are saved in this browser only.
           They will not appear in the customer shop until we connect
           the shared database and publishing system.
         </p>
@@ -245,8 +212,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="product-field">
             <label for="draftName">Product name *</label>
             <input type="text" id="draftName" name="name"
-              placeholder="e.g. Vintage Denim Jacket"
-              maxlength="100" required>
+              maxlength="100" required
+              placeholder="e.g. Vintage Denim Jacket">
           </div>
 
           <div class="product-field">
@@ -266,7 +233,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="product-field">
             <label for="draftPrice">Selling price (KSh) *</label>
             <input type="number" id="draftPrice" name="price"
-              min="1" step="1" placeholder="1500" required>
+              min="1" step="1" required placeholder="1500">
           </div>
 
           <div class="product-field">
@@ -278,8 +245,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="product-field">
             <label for="draftSize">Size *</label>
             <input type="text" id="draftSize" name="size"
-              maxlength="40"
-              placeholder="e.g. M, XL, Waist 32, Free Size" required>
+              maxlength="40" required
+              placeholder="M, XL, Waist 32, Free Size">
           </div>
 
           <div class="product-field">
@@ -302,28 +269,22 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
 
           <div class="product-field product-field-full">
-            <label for="draftImage">Product photo *</label>
-
-            <input
-              type="file"
-              id="draftImage"
-              name="image"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              required
-            >
+            <label for="draftImage">Product photo</label>
+            <input type="file" id="draftImage" name="image"
+              accept="image/jpeg,image/png,image/webp,image/gif">
 
             <small>
-              Select a photo from your device. JPG, PNG, WEBP or GIF.
-              Maximum original file size: 8 MB.
+              Choose a photo from your device. Maximum original size: 8 MB.
+              When editing, you can keep the existing photo.
             </small>
 
             <div id="imagePreviewArea" class="image-preview-area" hidden>
-              <img id="imagePreview" alt="Selected product preview">
+              <img id="imagePreview" alt="Product photo preview">
 
               <div class="image-preview-actions">
                 <span id="imageFileName"></span>
                 <button type="button" id="removeImageButton">
-                  Remove photo
+                  Remove selected photo
                 </button>
               </div>
             </div>
@@ -332,16 +293,22 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="product-field product-field-full">
             <label for="draftDescription">Product description *</label>
             <textarea id="draftDescription" name="description"
-              rows="4" maxlength="1000"
-              placeholder="Describe the item, fit, style and any visible details..."
-              required></textarea>
+              rows="4" maxlength="1000" required
+              placeholder="Describe the item, fit, style and visible details..."></textarea>
           </div>
 
         </div>
 
-        <button type="submit" class="product-save-button" id="saveProductButton">
-          Save product draft
-        </button>
+        <div class="product-form-actions">
+          <button type="submit" class="product-save-button" id="saveProductButton">
+            Save product draft
+          </button>
+
+          <button type="button" class="product-cancel-button"
+            id="cancelEditButton" hidden>
+            Cancel editing
+          </button>
+        </div>
 
         <p id="productFormFeedback" role="status"
           aria-live="polite" class="product-feedback"></p>
@@ -360,20 +327,12 @@ document.addEventListener("DOMContentLoaded", () => {
   `;
 
 
-  // ========================================
-  // 5. PRODUCT FORM STYLING
-  // ========================================
+  // 6. FORM STYLES
+  const style = document.createElement("style");
 
-  const productStyle = document.createElement("style");
-
-  productStyle.textContent = `
-    .product-form-content {
-      padding: 22px;
-    }
-
-    .product-notice {
-      margin: 0 0 22px;
-    }
+  style.textContent = `
+    .product-form-content { padding: 22px; }
+    .product-notice { margin: 0 0 22px; }
 
     .product-form-grid {
       display: grid;
@@ -388,9 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
       min-width: 0;
     }
 
-    .product-field-full {
-      grid-column: 1 / -1;
-    }
+    .product-field-full { grid-column: 1 / -1; }
 
     .product-field label {
       font-size: 11px;
@@ -428,9 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
       background: #f5f2eb;
     }
 
-    .image-preview-area[hidden] {
-      display: none;
-    }
+    .image-preview-area[hidden] { display: none; }
 
     .image-preview-area img {
       display: block;
@@ -465,24 +420,37 @@ document.addEventListener("DOMContentLoaded", () => {
       cursor: pointer;
     }
 
-    .product-save-button {
+    .product-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-top: 22px;
+    }
+
+    .product-save-button,
+    .product-cancel-button {
       padding: 13px 22px;
       border: none;
-      background: #20231f;
-      color: #fffefa;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .product-save-button:hover {
-      background: #82952e;
+    .product-save-button {
+      background: #20231f;
+      color: #fffefa;
     }
 
+    .product-save-button:hover { background: #82952e; }
+
     .product-save-button:disabled {
-      opacity: 0.6;
+      opacity: .6;
       cursor: wait;
+    }
+
+    .product-cancel-button {
+      background: #e8e4d9;
+      color: #20231f;
     }
 
     .product-feedback {
@@ -490,9 +458,7 @@ document.addEventListener("DOMContentLoaded", () => {
       font-size: 11px;
     }
 
-    .product-draft-list {
-      padding: 20px;
-    }
+    .product-draft-list { padding: 20px; }
 
     .draft-product {
       display: grid;
@@ -503,9 +469,7 @@ document.addEventListener("DOMContentLoaded", () => {
       border-bottom: 1px solid #dedbd1;
     }
 
-    .draft-product:last-child {
-      border-bottom: none;
-    }
+    .draft-product:last-child { border-bottom: none; }
 
     .draft-product img,
     .draft-image-placeholder {
@@ -535,27 +499,36 @@ document.addEventListener("DOMContentLoaded", () => {
       font-size: 10px;
     }
 
+    .draft-product-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .draft-edit-button,
     .draft-delete-button {
       padding: 8px 11px;
-      border: 1px solid #b84b40;
       background: transparent;
-      color: #b84b40;
       font-size: 9px;
       cursor: pointer;
     }
 
-    .draft-delete-button:hover {
-      background: #f5e1dd;
+    .draft-edit-button {
+      border: 1px solid #82952e;
+      color: #52651c;
     }
 
-    @media (max-width: 600px) {
-      .product-form-grid {
-        grid-template-columns: 1fr;
-      }
+    .draft-delete-button {
+      border: 1px solid #b84b40;
+      color: #b84b40;
+    }
 
-      .product-field-full {
-        grid-column: auto;
-      }
+    .draft-delete-button:hover { background: #f5e1dd; }
+    .draft-edit-button:hover { background: #eef1df; }
+
+    @media (max-width: 600px) {
+      .product-form-grid { grid-template-columns: 1fr; }
+      .product-field-full { grid-column: auto; }
 
       .draft-product {
         grid-template-columns: 65px minmax(0, 1fr);
@@ -567,38 +540,40 @@ document.addEventListener("DOMContentLoaded", () => {
         height: 80px;
       }
 
-      .draft-delete-button {
+      .draft-product-actions {
         grid-column: 2;
-        width: fit-content;
+        flex-direction: row;
+        flex-wrap: wrap;
       }
     }
   `;
 
-  document.head.appendChild(productStyle);
+  document.head.appendChild(style);
 
 
-  // ========================================
-  // 6. CONNECT FORM ELEMENTS
-  // ========================================
-
-  const productForm = document.getElementById("productDraftForm");
-  const productDraftList = document.getElementById("productDraftList");
-  const draftCount = document.getElementById("draftCount");
+  // 7. FORM ELEMENTS AND EDITING STATE
+  const form = document.getElementById("productDraftForm");
+  const list = document.getElementById("productDraftList");
+  const count = document.getElementById("draftCount");
   const feedback = document.getElementById("productFormFeedback");
   const imageInput = document.getElementById("draftImage");
-  const imagePreviewArea = document.getElementById("imagePreviewArea");
-  const imagePreview = document.getElementById("imagePreview");
+  const previewArea = document.getElementById("imagePreviewArea");
+  const previewImage = document.getElementById("imagePreview");
   const imageFileName = document.getElementById("imageFileName");
   const removeImageButton = document.getElementById("removeImageButton");
   const saveButton = document.getElementById("saveProductButton");
+  const cancelButton = document.getElementById("cancelEditButton");
+  const formHeading = document.getElementById("productFormHeading");
 
+  let editingProductId = null;
   let selectedImageBlob = null;
   let previewObjectUrl = null;
+
   const draftObjectUrls = new Map();
 
-  function showFeedback(message, isError = false) {
+  function showFeedback(message, error = false) {
     feedback.textContent = message;
-    feedback.style.color = isError ? "#b84b40" : "#557b38";
+    feedback.style.color = error ? "#b84b40" : "#557b38";
   }
 
   function clearPreview() {
@@ -609,30 +584,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
     selectedImageBlob = null;
     imageInput.value = "";
-    imagePreview.removeAttribute("src");
-    imagePreviewArea.hidden = true;
+    previewImage.removeAttribute("src");
+    previewArea.hidden = true;
     imageFileName.textContent = "";
   }
 
-  function displayPreview(blob, fileName) {
-    if (previewObjectUrl) {
-      URL.revokeObjectURL(previewObjectUrl);
-    }
+  function displayPreview(blob, name) {
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
 
     previewObjectUrl = URL.createObjectURL(blob);
-    imagePreview.src = previewObjectUrl;
-    imageFileName.textContent = fileName;
-    imagePreviewArea.hidden = false;
+    previewImage.src = previewObjectUrl;
+    imageFileName.textContent = name;
+    previewArea.hidden = false;
   }
 
 
-  // ========================================
-  // 7. COMPRESS SELECTED PHOTOS
-  // ========================================
-
+  // 8. PHOTO COMPRESSION
   function compressImage(file) {
     return new Promise((resolve, reject) => {
-
       const temporaryUrl = URL.createObjectURL(file);
       const image = new Image();
 
@@ -646,7 +615,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         const canvas = document.createElement("canvas");
-
         canvas.width = Math.max(1, Math.round(image.width * scale));
         canvas.height = Math.max(1, Math.round(image.height * scale));
 
@@ -659,14 +627,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-        canvas.toBlob((blob) => {
+        canvas.toBlob(blob => {
           if (!blob) {
             reject(new Error("Photo compression failed."));
             return;
           }
 
           resolve(blob);
-
         }, "image/jpeg", 0.78);
       };
 
@@ -680,117 +647,152 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 
-  // ========================================
-  // 8. PHOTO SELECTION AND PREVIEW
-  // ========================================
-
+  // 9. SELECT OR REPLACE PHOTO
   imageInput.addEventListener("change", async () => {
-
     const file = imageInput.files[0];
 
-    if (!file) {
-      clearPreview();
-      return;
-    }
+    if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      clearPreview();
+      imageInput.value = "";
       showFeedback("Please select an image file.", true);
       return;
     }
 
     if (file.size > 8 * 1024 * 1024) {
-      clearPreview();
-      showFeedback("This photo is too large. Choose a photo under 8 MB.", true);
+      imageInput.value = "";
+      showFeedback("Choose a photo smaller than 8 MB.", true);
       return;
     }
 
     try {
       selectedImageBlob = await compressImage(file);
-
       displayPreview(selectedImageBlob, file.name);
-
-      showFeedback("Photo ready. You can now save your product draft.");
-
+      showFeedback("New photo selected successfully.");
     } catch (error) {
-      clearPreview();
+      imageInput.value = "";
+      selectedImageBlob = null;
       showFeedback(error.message, true);
     }
   });
 
   removeImageButton.addEventListener("click", () => {
     clearPreview();
-    showFeedback("Photo removed. Select another photo before saving.");
+
+    if (editingProductId) {
+      showFeedback(
+        "The selected replacement photo was removed. The existing saved photo will be kept."
+      );
+    } else {
+      showFeedback("Select a product photo before saving.");
+    }
   });
 
 
-  // ========================================
-  // 9. DISPLAY SAVED PRODUCT DRAFTS
-  // ========================================
+  // 10. RESET FORM AND EXIT EDIT MODE
+  function resetProductForm() {
+    form.reset();
+    clearPreview();
 
+    editingProductId = null;
+    imageInput.required = true;
+
+    formHeading.textContent = "Add a product";
+    saveButton.textContent = "Save product draft";
+    cancelButton.hidden = true;
+  }
+
+  cancelButton.addEventListener("click", () => {
+    resetProductForm();
+    showFeedback("Editing cancelled. No changes were saved.");
+  });
+
+
+  // 11. EDIT EXISTING PRODUCT
+  async function editDraft(productId) {
+    const product = productDrafts.find(item => item.id === productId);
+
+    if (!product) {
+      showFeedback("Product draft could not be found.", true);
+      return;
+    }
+
+    resetProductForm();
+
+    editingProductId = productId;
+    imageInput.required = false;
+
+    form.elements.name.value = product.name || "";
+    form.elements.category.value = product.category || "";
+    form.elements.price.value = product.price ?? "";
+    form.elements.cost.value = product.cost ?? 0;
+    form.elements.size.value = product.size || "";
+    form.elements.condition.value = product.condition || "";
+    form.elements.quantity.value = product.quantity ?? 1;
+    form.elements.description.value = product.description || "";
+
+    formHeading.textContent = "Edit product";
+    saveButton.textContent = "Save changes";
+    cancelButton.hidden = false;
+
+    try {
+      const existingImage = await getProductImage(productId);
+
+      if (existingImage) {
+        displayPreview(
+          existingImage,
+          product.imageName || "Existing product photo"
+        );
+      } else if (product.image) {
+        // Older drafts may contain an external image URL.
+        previewImage.src = product.image;
+        imageFileName.textContent = "Existing product photo";
+        previewArea.hidden = false;
+      }
+    } catch (error) {
+      console.warn("Could not load existing photo:", error);
+    }
+
+    showFeedback(`Editing "${product.name}". Make your changes below.`);
+
+    productFormScroll();
+  }
+
+  function productFormScroll() {
+    productPanel.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    form.elements.name.focus({ preventScroll: true });
+  }
+
+
+  // 12. DISPLAY PRODUCT DRAFTS
   async function renderDrafts() {
+    // Release old temporary image URLs before rebuilding the list.
+    draftObjectUrls.forEach(url => URL.revokeObjectURL(url));
+    draftObjectUrls.clear();
 
-    productDraftList.innerHTML = "";
+    list.innerHTML = "";
 
-    draftCount.textContent =
+    count.textContent =
       `${productDrafts.length} draft${productDrafts.length === 1 ? "" : "s"}`;
 
     if (productDrafts.length === 0) {
-      const emptyMessage = document.createElement("p");
-
-      emptyMessage.textContent =
-        "No product drafts saved yet. Use the form above to create your first draft.";
-
-      emptyMessage.style.color = "#77796f";
-      emptyMessage.style.fontSize = "11px";
-
-      productDraftList.appendChild(emptyMessage);
+      const empty = document.createElement("p");
+      empty.textContent = "No product drafts saved yet.";
+      empty.style.color = "#77796f";
+      empty.style.fontSize = "11px";
+      list.appendChild(empty);
       return;
     }
 
     for (const product of productDrafts) {
-
       const card = document.createElement("article");
       card.className = "draft-product";
 
       const imageContainer = document.createElement("div");
-
-      try {
-        const imageBlob = await getProductImage(product.id);
-
-        if (imageBlob) {
-          const image = document.createElement("img");
-          const objectUrl = URL.createObjectURL(imageBlob);
-
-          draftObjectUrls.set(product.id, objectUrl);
-
-          image.src = objectUrl;
-          image.alt = product.name;
-          image.loading = "lazy";
-
-          imageContainer.appendChild(image);
-
-        } else if (product.image) {
-          // Support older drafts that used image URLs.
-          const image = document.createElement("img");
-          image.src = product.image;
-          image.alt = product.name;
-          image.loading = "lazy";
-
-          image.addEventListener("error", () => {
-            image.replaceWith(makePlaceholder());
-          });
-
-          imageContainer.appendChild(image);
-
-        } else {
-          imageContainer.appendChild(makePlaceholder());
-        }
-
-      } catch (error) {
-        console.warn("Could not load product image.", error);
-        imageContainer.appendChild(makePlaceholder());
-      }
 
       function makePlaceholder() {
         const placeholder = document.createElement("div");
@@ -799,25 +801,68 @@ document.addEventListener("DOMContentLoaded", () => {
         return placeholder;
       }
 
+      try {
+        const blob = await getProductImage(product.id);
+
+        if (blob) {
+          const image = document.createElement("img");
+          const url = URL.createObjectURL(blob);
+
+          draftObjectUrls.set(product.id, url);
+          image.src = url;
+          image.alt = product.name || "Product photo";
+          image.loading = "lazy";
+
+          imageContainer.appendChild(image);
+        } else if (product.image) {
+          const image = document.createElement("img");
+          image.src = product.image;
+          image.alt = product.name || "Product photo";
+
+          image.addEventListener("error", () => {
+            image.replaceWith(makePlaceholder());
+          });
+
+          imageContainer.appendChild(image);
+        } else {
+          imageContainer.appendChild(makePlaceholder());
+        }
+      } catch (error) {
+        console.warn("Could not load product photo:", error);
+        imageContainer.appendChild(makePlaceholder());
+      }
+
       const details = document.createElement("div");
 
       const name = document.createElement("h4");
-      name.textContent = product.name;
+      name.textContent = product.name || "Unnamed product";
 
       const category = document.createElement("p");
-      category.textContent = `Category: ${product.category}`;
+      category.textContent = `Category: ${product.category || "Not specified"}`;
 
       const price = document.createElement("p");
       price.textContent =
-        `Selling price: KSh ${Number(product.price).toLocaleString("en-KE")}`;
+        `Selling price: KSh ${Number(product.price || 0).toLocaleString("en-KE")}`;
 
       const stock = document.createElement("p");
-      stock.textContent = `Quantity received: ${product.quantity}`;
+      stock.textContent = `Quantity received: ${product.quantity ?? 0}`;
 
       const status = document.createElement("p");
       status.textContent = "Status: Local draft — not published";
 
       details.append(name, category, price, stock, status);
+
+      const actions = document.createElement("div");
+      actions.className = "draft-product-actions";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "draft-edit-button";
+      editButton.textContent = "Edit product";
+
+      editButton.addEventListener("click", () => {
+        editDraft(product.id);
+      });
 
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
@@ -828,116 +873,143 @@ document.addEventListener("DOMContentLoaded", () => {
         deleteDraft(product.id);
       });
 
-      card.append(imageContainer, details, deleteButton);
-      productDraftList.appendChild(card);
+      actions.append(editButton, deleteButton);
+      card.append(imageContainer, details, actions);
+      list.appendChild(card);
     }
   }
 
 
-  // ========================================
-  // 10. SAVE A NEW PRODUCT DRAFT
-  // ========================================
-
-  productForm.addEventListener("submit", async (event) => {
-
+  // 13. SAVE NEW PRODUCT OR UPDATE EXISTING PRODUCT
+  form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!productForm.checkValidity()) {
-      productForm.reportValidity();
+    if (!form.checkValidity()) {
+      form.reportValidity();
       return;
     }
 
-    if (!selectedImageBlob) {
+    if (!editingProductId && !selectedImageBlob) {
       showFeedback("Please choose a product photo first.", true);
       imageInput.focus();
       return;
     }
 
-    const formData = new FormData(productForm);
+    const data = new FormData(form);
 
-    const quantity = Number(formData.get("quantity"));
-    const price = Number(formData.get("price"));
-    const cost = Number(formData.get("cost") || 0);
+    const price = Number(data.get("price"));
+    const cost = Number(data.get("cost") || 0);
+    const quantity = Number(data.get("quantity"));
 
     if (
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
       !Number.isFinite(price) ||
       price < 1 ||
       !Number.isFinite(cost) ||
-      cost < 0
+      cost < 0 ||
+      !Number.isInteger(quantity) ||
+      quantity < 1
     ) {
-      showFeedback(
-        "Check the price, purchase cost and quantity values.",
-        true
-      );
+      showFeedback("Check the price, cost and quantity values.", true);
       return;
     }
 
-    const newProduct = {
-      id: `draft-${Date.now()}`,
-      name: String(formData.get("name")).trim(),
-      category: String(formData.get("category")),
+    const productData = {
+      name: String(data.get("name")).trim(),
+      category: String(data.get("category")),
       price,
       cost,
-      size: String(formData.get("size")).trim(),
-      condition: String(formData.get("condition")),
+      size: String(data.get("size")).trim(),
+      condition: String(data.get("condition")),
       quantity,
-      description: String(formData.get("description")).trim(),
-      image: "",
-      imageName: imageInput.files[0]?.name || "Product photo",
-      status: "draft",
-      createdAt: new Date().toISOString()
+      description: String(data.get("description")).trim()
     };
 
+    const isEditing = Boolean(editingProductId);
+    const existingProduct = isEditing
+      ? productDrafts.find(item => item.id === editingProductId)
+      : null;
+
+    if (isEditing && !existingProduct) {
+      showFeedback("The product being edited could not be found.", true);
+      return;
+    }
+
+    const product = isEditing
+      ? {
+          ...existingProduct,
+          ...productData,
+          updatedAt: new Date().toISOString()
+        }
+      : {
+          id: `draft-${Date.now()}`,
+          ...productData,
+          image: "",
+          imageName: "",
+          status: "draft",
+          createdAt: new Date().toISOString()
+        };
+
     saveButton.disabled = true;
-    saveButton.textContent = "Saving product...";
+    saveButton.textContent = isEditing ? "Updating..." : "Saving...";
 
     try {
-      // Save the actual image file in IndexedDB.
-      await saveProductImage(newProduct.id, selectedImageBlob);
-
-      // Save the product details in local storage.
-      productDrafts.unshift(newProduct);
-
-      if (!saveDrafts()) {
-        productDrafts.shift();
-        await deleteProductImage(newProduct.id);
-
-        throw new Error("Could not save the product details in this browser.");
+      // Replace the photo only if a new one was selected.
+      if (selectedImageBlob) {
+        await saveProductImage(product.id, selectedImageBlob);
+        product.imageName = imageInput.files[0]?.name || "Product photo";
       }
 
-      productForm.reset();
-      clearPreview();
+      if (isEditing) {
+        const index = productDrafts.findIndex(
+          item => item.id === editingProductId
+        );
 
+        productDrafts[index] = product;
+      } else {
+        productDrafts.unshift(product);
+      }
+
+      if (!saveDrafts()) {
+        throw new Error(
+          "Could not save the changes in this browser. Please try again."
+        );
+      }
+
+      resetProductForm();
       await renderDrafts();
 
       showFeedback(
-        "Product draft and photo saved successfully in this browser. It has not been published."
+        isEditing
+          ? "Product updated successfully. Your changes are saved in this browser."
+          : "Product draft and photo saved successfully in this browser."
       );
 
     } catch (error) {
-      console.error("Product draft could not be saved.", error);
-      showFeedback(error.message || "Could not save this product draft.", true);
+      console.error("Product save failed:", error);
+      showFeedback(error.message || "Could not save the product.", true);
 
     } finally {
       saveButton.disabled = false;
-      saveButton.textContent = "Save product draft";
+      saveButton.textContent = editingProductId
+        ? "Save changes"
+        : "Save product draft";
     }
   });
 
 
-  // ========================================
-  // 11. DELETE A PRODUCT DRAFT
-  // ========================================
-
+  // 14. DELETE PRODUCT DRAFT
   async function deleteDraft(productId) {
+    const product = productDrafts.find(item => item.id === productId);
+
+    if (!product) return;
+
+    if (!confirm(`Delete "${product.name}" from your saved drafts?`)) {
+      return;
+    }
 
     const originalDrafts = [...productDrafts];
 
-    productDrafts = productDrafts.filter(
-      (product) => product.id !== productId
-    );
+    productDrafts = productDrafts.filter(item => item.id !== productId);
 
     if (!saveDrafts()) {
       productDrafts = originalDrafts;
@@ -948,26 +1020,23 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       await deleteProductImage(productId);
     } catch (error) {
-      console.warn("Could not delete the stored product photo.", error);
+      console.warn("Could not delete the stored photo:", error);
     }
 
-    if (draftObjectUrls.has(productId)) {
-      URL.revokeObjectURL(draftObjectUrls.get(productId));
-      draftObjectUrls.delete(productId);
+    if (editingProductId === productId) {
+      resetProductForm();
     }
 
     await renderDrafts();
+    showFeedback("Product draft deleted.");
   }
 
 
-  // ========================================
-  // 12. INITIALISE PRODUCT MANAGEMENT
-  // ========================================
-
+  // 15. START DASHBOARD
   renderDrafts();
 
   console.log(
-    "KIKI 012THRIFTS Admin Dashboard loaded. Local product photo uploads are enabled."
+    "KIKI 012THRIFTS Admin Dashboard loaded. Product editing is enabled."
   );
 
 });
