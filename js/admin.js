@@ -713,46 +713,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
   // 9. SELECT OR REPLACE PHOTO
-  imageInput.addEventListener("change", async () => {
-    const file = imageInput.files[0];
+  async function handlePhotoSelection(event) {
+  const file = event.target.files[0];
 
-    if (!file) return;
+  if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      imageInput.value = "";
-      showFeedback("Please select an image file.", true);
-      return;
-    }
+  if (!file.type.startsWith("image/")) {
+    event.target.value = "";
+    showFeedback("Please select a valid image.", true);
+    return;
+  }
 
-    if (file.size > 8 * 1024 * 1024) {
-      imageInput.value = "";
-      showFeedback("Choose a photo smaller than 8 MB.", true);
-      return;
-    }
+  if (file.size > 8 * 1024 * 1024) {
+    event.target.value = "";
+    showFeedback("Choose a photo smaller than 8 MB.", true);
+    return;
+  }
 
-    try {
-      selectedImageBlob = await compressImage(file);
-      displayPreview(selectedImageBlob, file.name);
-      showFeedback("New photo selected successfully.");
-    } catch (error) {
-      imageInput.value = "";
-      selectedImageBlob = null;
-      showFeedback(error.message, true);
-    }
-  });
+  try {
+    selectedImageBlob = await compressImage(file);
+    selectedImageName = file.name || "Camera photo";
+    displayPreview(selectedImageBlob, selectedImageName);
+    showFeedback("Photo selected successfully.");
+  } catch (error) {
+    event.target.value = "";
+    selectedImageBlob = null;
+    selectedImageName = "";
+    showFeedback(error.message, true);
+  }
+}
 
-  removeImageButton.addEventListener("click", () => {
-    clearPreview();
-
-    if (editingProductId) {
-      showFeedback(
-        "The selected replacement photo was removed. The existing saved photo will be kept."
-      );
-    } else {
-      showFeedback("Select a product photo before saving.");
-    }
-  });
-
+imageInput.addEventListener("change", handlePhotoSelection);
+cameraInput.addEventListener("change", handlePhotoSelection);
 
   // 10. RESET FORM AND EXIT EDIT MODE
   function resetProductForm() {
