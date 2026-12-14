@@ -210,7 +210,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function showDashboard(user) {
     login.remove();
-    dashboard.style.display = "";
+
+// Remove the rule that was hiding the dashboard.
+document.getElementById("adminDashboardVisibility")?.remove();
+
+// Display the dashboard using its normal responsive CSS.
+dashboard.style.display = "";
 
     const actions = document.querySelector(".admin-top-actions");
 
