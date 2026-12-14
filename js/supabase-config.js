@@ -7,7 +7,8 @@ const SUPABASE_URL = "https://aepkchmppdalwotgzznt.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZiOkqAR_k4erR3tgF6GLzA_RBRKJYIr";
 
-const supabaseClient = window.supabase.createClient(
+// Make the Supabase client available to the other scripts.
+window.supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
