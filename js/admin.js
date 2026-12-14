@@ -269,46 +269,46 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
 
           <div class="product-field product-field-full">
-           
-<label for="draftImage">Product photo</label>
 
-<div class="photo-upload-options">
+            <label for="draftImage">Product photo</label>
 
-  <label for="draftImage" class="photo-option-button">
-    🖼️ Choose from device
-  </label>
+            <div class="photo-upload-options">
 
-  <input
-    type="file"
-    id="draftImage"
-    name="image"
-    accept="image/*"
-    hidden
-  >
+              <label for="draftImage" class="photo-option-button">
+                🖼️ Choose from device
+              </label>
 
-  <button
-    type="button"
-    id="takeProductPhoto"
-    class="photo-option-button"
-  >
-    📸 Take a photo
-  </button>
+              <input
+                type="file"
+                id="draftImage"
+                name="image"
+                accept="image/*"
+                hidden
+              >
 
-  <input
-    type="file"
-    id="draftCamera"
-    accept="image/*"
-    capture="environment"
-    hidden
-  >
+              <button
+                type="button"
+                id="takeProductPhoto"
+                class="photo-option-button"
+              >
+                📸 Take a photo
+              </button>
 
-</div>
+              <input
+                type="file"
+                id="draftCamera"
+                accept="image/*"
+                capture="environment"
+                hidden
+              >
 
-<small>
-  Take a new photograph or select one from your device.
-  Maximum original size: 8 MB.
-  When editing, you can keep the existing photo.
-</small>
+            </div>
+
+            <small>
+              Take a new photograph or select one from your device.
+              Maximum original size: 8 MB.
+              When editing, you can keep the existing photo.
+            </small>
 
             <div id="imagePreviewArea" class="image-preview-area" hidden>
               <img id="imagePreview" alt="Product photo preview">
@@ -320,6 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </button>
               </div>
             </div>
+
           </div>
 
           <div class="product-field product-field-full">
@@ -362,31 +363,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // 6. FORM STYLES
   const style = document.createElement("style");
 
-  style.textContent =
-.photo-upload-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
-}
+  style.textContent = `
+    .photo-upload-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
 
-.photo-option-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 13px 18px;
-  border: 1px solid #82952e;
-  background: #20231f;
-  color: white;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
+    .photo-option-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 18px;
+      border: 1px solid #82952e;
+      background: #20231f;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
-.photo-option-button:hover {
-  background: #82952e;
-}
- `
+    .photo-option-button:hover {
+      background: #82952e;
+    }
+
     .product-form-content { padding: 22px; }
     .product-notice { margin: 0 0 22px; }
 
@@ -613,14 +614,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const count = document.getElementById("draftCount");
   const feedback = document.getElementById("productFormFeedback");
   const imageInput = document.getElementById("draftImage");
-
   const cameraInput = document.getElementById("draftCamera");
   const cameraButton = document.getElementById("takeProductPhoto");
-  let selectedImageName = "";
-
-  cameraButton.addEventListener("click", () => {
-    cameraInput.click();
-  });
 
   const previewArea = document.getElementById("imagePreviewArea");
   const previewImage = document.getElementById("imagePreview");
@@ -632,9 +627,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let editingProductId = null;
   let selectedImageBlob = null;
+  let selectedImageName = "";
   let previewObjectUrl = null;
 
   const draftObjectUrls = new Map();
+
+  cameraButton.addEventListener("click", () => {
+    cameraInput.click();
+  });
 
   function showFeedback(message, error = false) {
     feedback.textContent = message;
@@ -647,10 +647,11 @@ document.addEventListener("DOMContentLoaded", () => {
       previewObjectUrl = null;
     }
 
-   selectedImageBlob = null;
-selectedImageName = "";
-imageInput.value = "";
-cameraInput.value = "";
+    selectedImageBlob = null;
+    selectedImageName = "";
+    imageInput.value = "";
+    cameraInput.value = "";
+
     previewImage.removeAttribute("src");
     previewArea.hidden = true;
     imageFileName.textContent = "";
@@ -716,37 +717,43 @@ cameraInput.value = "";
 
   // 9. SELECT OR REPLACE PHOTO
   async function handlePhotoSelection(event) {
-  const file = event.target.files[0];
+    const file = event.target.files[0];
 
-  if (!file) return;
+    if (!file) return;
 
-  if (!file.type.startsWith("image/")) {
-    event.target.value = "";
-    showFeedback("Please select a valid image.", true);
-    return;
+    if (!file.type.startsWith("image/")) {
+      event.target.value = "";
+      showFeedback("Please select a valid image.", true);
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      event.target.value = "";
+      showFeedback("Choose a photo smaller than 8 MB.", true);
+      return;
+    }
+
+    try {
+      selectedImageBlob = await compressImage(file);
+      selectedImageName = file.name || "Camera photo";
+      displayPreview(selectedImageBlob, selectedImageName);
+      showFeedback("Photo selected successfully.");
+    } catch (error) {
+      event.target.value = "";
+      selectedImageBlob = null;
+      selectedImageName = "";
+      showFeedback(error.message, true);
+    }
   }
 
-  if (file.size > 8 * 1024 * 1024) {
-    event.target.value = "";
-    showFeedback("Choose a photo smaller than 8 MB.", true);
-    return;
-  }
+  imageInput.addEventListener("change", handlePhotoSelection);
+  cameraInput.addEventListener("change", handlePhotoSelection);
 
-  try {
-    selectedImageBlob = await compressImage(file);
-    selectedImageName = file.name || "Camera photo";
-    displayPreview(selectedImageBlob, selectedImageName);
-    showFeedback("Photo selected successfully.");
-  } catch (error) {
-    event.target.value = "";
-    selectedImageBlob = null;
-    selectedImageName = "";
-    showFeedback(error.message, true);
-  }
-}
+  removeImageButton.addEventListener("click", () => {
+    clearPreview();
+    showFeedback("Selected photo removed.");
+  });
 
-imageInput.addEventListener("change", handlePhotoSelection);
-cameraInput.addEventListener("change", handlePhotoSelection);
 
   // 10. RESET FORM AND EXIT EDIT MODE
   function resetProductForm() {
@@ -803,7 +810,6 @@ cameraInput.addEventListener("change", handlePhotoSelection);
           product.imageName || "Existing product photo"
         );
       } else if (product.image) {
-        // Older drafts may contain an external image URL.
         previewImage.src = product.image;
         imageFileName.textContent = "Existing product photo";
         previewArea.hidden = false;
@@ -813,7 +819,6 @@ cameraInput.addEventListener("change", handlePhotoSelection);
     }
 
     showFeedback(`Editing "${product.name}". Make your changes below.`);
-
     productFormScroll();
   }
 
@@ -829,7 +834,6 @@ cameraInput.addEventListener("change", handlePhotoSelection);
 
   // 12. DISPLAY PRODUCT DRAFTS
   async function renderDrafts() {
-    // Release old temporary image URLs before rebuilding the list.
     draftObjectUrls.forEach(url => URL.revokeObjectURL(url));
     draftObjectUrls.clear();
 
@@ -950,7 +954,6 @@ cameraInput.addEventListener("change", handlePhotoSelection);
 
     if (!editingProductId && !selectedImageBlob) {
       showFeedback("Please choose a product photo first.", true);
-      imageInput.focus();
       return;
     }
 
@@ -1012,7 +1015,6 @@ cameraInput.addEventListener("change", handlePhotoSelection);
     saveButton.textContent = isEditing ? "Updating..." : "Saving...";
 
     try {
-      // Replace the photo only if a new one was selected.
       if (selectedImageBlob) {
         await saveProductImage(product.id, selectedImageBlob);
         product.imageName = selectedImageName || "Product photo";
