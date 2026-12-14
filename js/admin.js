@@ -613,6 +613,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const count = document.getElementById("draftCount");
   const feedback = document.getElementById("productFormFeedback");
   const imageInput = document.getElementById("draftImage");
+
+  const cameraInput = document.getElementById("draftCamera");
+  const cameraButton = document.getElementById("takeProductPhoto");
+  let selectedImageName = "";
+
+  cameraButton.addEventListener("click", () => {
+    cameraInput.click();
+  });
+
   const previewArea = document.getElementById("imagePreviewArea");
   const previewImage = document.getElementById("imagePreview");
   const imageFileName = document.getElementById("imageFileName");
