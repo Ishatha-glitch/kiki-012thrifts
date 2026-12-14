@@ -647,8 +647,10 @@ document.addEventListener("DOMContentLoaded", () => {
       previewObjectUrl = null;
     }
 
-    selectedImageBlob = null;
-    imageInput.value = "";
+   selectedImageBlob = null;
+selectedImageName = "";
+imageInput.value = "";
+cameraInput.value = "";
     previewImage.removeAttribute("src");
     previewArea.hidden = true;
     imageFileName.textContent = "";
