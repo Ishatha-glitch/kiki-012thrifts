@@ -362,7 +362,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // 6. FORM STYLES
   const style = document.createElement("style");
 
-  style.textContent = `
+  style.textContent =
+.photo-upload-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.photo-option-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 18px;
+  border: 1px solid #82952e;
+  background: #20231f;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-option-button:hover {
+  background: #82952e;
+}
+ `
     .product-form-content { padding: 22px; }
     .product-notice { margin: 0 0 22px; }
 
