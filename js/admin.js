@@ -1015,7 +1015,7 @@ cameraInput.addEventListener("change", handlePhotoSelection);
       // Replace the photo only if a new one was selected.
       if (selectedImageBlob) {
         await saveProductImage(product.id, selectedImageBlob);
-        product.imageName = imageInput.files[0]?.name || "Product photo";
+        product.imageName = selectedImageName || "Product photo";
       }
 
       if (isEditing) {
