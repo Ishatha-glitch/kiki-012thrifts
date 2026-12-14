@@ -269,14 +269,46 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
 
           <div class="product-field product-field-full">
-            <label for="draftImage">Product photo</label>
-            <input type="file" id="draftImage" name="image"
-              accept="image/jpeg,image/png,image/webp,image/gif">
+           
+<label for="draftImage">Product photo</label>
 
-            <small>
-              Choose a photo from your device. Maximum original size: 8 MB.
-              When editing, you can keep the existing photo.
-            </small>
+<div class="photo-upload-options">
+
+  <label for="draftImage" class="photo-option-button">
+    🖼️ Choose from device
+  </label>
+
+  <input
+    type="file"
+    id="draftImage"
+    name="image"
+    accept="image/*"
+    hidden
+  >
+
+  <button
+    type="button"
+    id="takeProductPhoto"
+    class="photo-option-button"
+  >
+    📸 Take a photo
+  </button>
+
+  <input
+    type="file"
+    id="draftCamera"
+    accept="image/*"
+    capture="environment"
+    hidden
+  >
+
+</div>
+
+<small>
+  Take a new photograph or select one from your device.
+  Maximum original size: 8 MB.
+  When editing, you can keep the existing photo.
+</small>
 
             <div id="imagePreviewArea" class="image-preview-area" hidden>
               <img id="imagePreview" alt="Product photo preview">
