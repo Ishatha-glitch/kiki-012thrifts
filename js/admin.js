@@ -754,7 +754,7 @@ cameraInput.addEventListener("change", handlePhotoSelection);
     clearPreview();
 
     editingProductId = null;
-    imageInput.required = true;
+    imageInput.required = false;
 
     formHeading.textContent = "Add a product";
     saveButton.textContent = "Save product draft";
