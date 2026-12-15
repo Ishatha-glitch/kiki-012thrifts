@@ -950,7 +950,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         deleteDraft(product.id);
       });
 
-      actions.append(editButton, deleteButton);
+      const transferButton = document.createElement("button");
+transferButton.type = "button";
+transferButton.className = "draft-edit-button";
+transferButton.textContent = "Transfer to database";
+transferButton.disabled = Boolean(product.supabaseId);
+
+actions.append(editButton, transferButton, deleteButton);
       card.append(imageContainer, details, actions);
       list.appendChild(card);
     }
