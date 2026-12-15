@@ -1,21 +1,32 @@
 
 "use strict";
 
-/* KIKI 012THRIFTS — Admin Dashboard
-   Product drafts and photos remain local to this browser.
+/*
+  KIKI 012THRIFTS — Admin Dashboard
+
+  Products are saved directly to Supabase.
+  Administrators can:
+  - Save products as drafts.
+  - Publish products immediately.
+  - Edit existing products.
+  - Change product publication status.
+  - Delete products.
+  - Upload product photos.
 */
 
 document.addEventListener("DOMContentLoaded", async () => {
-     // Supabase connection
+
+  // ========================================
+  // 1. SUPABASE CONNECTION AND ADMIN SESSION
+  // ========================================
+
   const client = window.supabaseClient;
 
   if (!client) {
-    console.error("KIKI Supabase client is not available.");
-    alert("Database connection unavailable. Please refresh the page.");
+    alert("Database connection unavailable. Please refresh.");
     return;
   }
-   
-  // Confirm the administrator is logged in.
+
   const { data: sessionData, error: sessionError } =
     await client.auth.getSession();
 
@@ -24,18 +35,29 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location.href = "admin.html";
     return;
   }
-   
-  // 1. DASHBOARD NAVIGATION
+
+  const adminUser = sessionData.session.user;
+
+  // ========================================
+  // 2. DASHBOARD NAVIGATION
+  // ========================================
+
   const navLinks = document.querySelectorAll(".admin-nav a");
-  const sections = document.querySelectorAll(".admin-main .admin-section[id]");
+  const sections = document.querySelectorAll(
+    ".admin-main .admin-section[id]"
+  );
 
   function setActiveLink(id) {
     navLinks.forEach(link => {
       const active = link.getAttribute("href") === `#${id}`;
+
       link.classList.toggle("active", active);
 
-      if (active) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
+      if (active) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
     });
   }
 
@@ -51,7 +73,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         .filter(entry => entry.isIntersecting)
         .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
 
-      if (visible.length) setActiveLink(visible[0].target.id);
+      if (visible.length) {
+        setActiveLink(visible[0].target.id);
+      }
     }, {
       rootMargin: "-15% 0px -65% 0px",
       threshold: [0, 0.1, 0.25, 0.5, 0.75, 1]
@@ -62,6 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function activateHashSection() {
     const id = location.hash.replace("#", "");
+
     setActiveLink(
       id && document.getElementById(id) ? id : "overview"
     );
@@ -70,167 +95,53 @@ document.addEventListener("DOMContentLoaded", async () => {
   activateHashSection();
   window.addEventListener("hashchange", activateHashSection);
 
+  // ========================================
+  // 3. FIND PRODUCT MANAGEMENT SECTION
+  // ========================================
 
-  // 2. PRODUCT DRAFT STORAGE
-  const STORAGE_KEY = "kiki012_admin_product_drafts_v1";
-
-  function loadDrafts() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      console.error("Could not load drafts:", error);
-      return [];
-    }
-  }
-
-  let productDrafts = loadDrafts();
-
-  function saveDrafts() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(productDrafts));
-      return true;
-    } catch (error) {
-      console.error("Could not save drafts:", error);
-      return false;
-    }
-  }
-
-
-  // 3. PRODUCT PHOTO DATABASE
-  const DB_NAME = "kiki012_admin_database";
-  const STORE_NAME = "productImages";
-  const DB_VERSION = 1;
-
-  function openDatabase() {
-    return new Promise((resolve, reject) => {
-      if (!("indexedDB" in window)) {
-        reject(new Error("Your browser does not support local photo storage."));
-        return;
-      }
-
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-      request.onupgradeneeded = () => {
-        const db = request.result;
-
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME);
-        }
-      };
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async function saveProductImage(id, blob) {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).put(blob, id);
-
-      transaction.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-
-      transaction.onerror = () => {
-        db.close();
-        reject(transaction.error);
-      };
-
-      transaction.onabort = () => {
-        db.close();
-        reject(transaction.error || new Error("Photo could not be saved."));
-      };
-    });
-  }
-
-  async function getProductImage(id) {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, "readonly");
-      const request = transaction.objectStore(STORE_NAME).get(id);
-
-      request.onsuccess = () => {
-        const result = request.result || null;
-        db.close();
-        resolve(result);
-      };
-
-      request.onerror = () => {
-        db.close();
-        reject(request.error);
-      };
-    });
-  }
-
-  async function deleteProductImage(id) {
-    const db = await openDatabase();
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).delete(id);
-
-      transaction.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-
-      transaction.onerror = () => {
-        db.close();
-        reject(transaction.error);
-      };
-    });
-  }
-
-
-  // 4. FIND PRODUCT SECTION
   const productsSection = document.getElementById("products");
 
   if (!productsSection) {
-    console.warn("Products section was not found.");
+    console.error("Products section was not found.");
     return;
   }
 
   const productPanel = productsSection.querySelector(".admin-panel");
 
   if (!productPanel) {
-    console.warn("Product management panel was not found.");
+    console.error("Product management panel was not found.");
     return;
   }
 
+  // ========================================
+  // 4. PRODUCT MANAGEMENT INTERFACE
+  // ========================================
 
-  // 5. PRODUCT FORM
   productPanel.innerHTML = `
     <div class="panel-heading">
       <h3 id="productFormHeading">Add a product</h3>
-     <span>Local draft mode</span>
+      <span>Live database management</span>
     </div>
 
     <div class="product-form-content">
 
       <div class="admin-notice product-notice">
-        <strong>Draft mode — not published</strong>
+        <strong>Choose how to save your product</strong>
         <p>
-          Products and photos are saved in this browser only.
-          They will not appear in the customer shop until we connect
-          the shared database and publishing system.
+          Save as a private draft to publish later, or publish now
+          to make the product available on the customer website
+          once the storefront connection is complete.
         </p>
       </div>
 
-      <form id="productDraftForm">
+      <form id="productForm">
 
         <div class="product-form-grid">
 
           <div class="product-field">
             <label for="draftName">Product name *</label>
             <input type="text" id="draftName" name="name"
-              maxlength="100" required
+              maxlength="160" required
               placeholder="e.g. Vintage Denim Jacket">
           </div>
 
@@ -251,13 +162,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="product-field">
             <label for="draftPrice">Selling price (KSh) *</label>
             <input type="number" id="draftPrice" name="price"
-              min="1" step="1" required placeholder="1500">
+              min="0" step="1" required placeholder="1500">
           </div>
 
           <div class="product-field">
             <label for="draftCost">Purchase cost (KSh)</label>
             <input type="number" id="draftCost" name="cost"
-              min="0" step="1" placeholder="800">
+              min="0" step="1" value="0">
           </div>
 
           <div class="product-field">
@@ -270,10 +181,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="product-field">
             <label for="draftCondition">Condition *</label>
             <select id="draftCondition" name="condition" required>
-  <option value="">Choose condition</option>
-  <option value="New">New</option>
-  <option value="Second-hand">Second-hand</option>
-</select>
+              <option value="">Choose condition</option>
+              <option value="New">New</option>
+              <option value="Second-hand">Second-hand</option>
+            </select>
           </div>
 
           <div class="product-field">
@@ -282,9 +193,17 @@ document.addEventListener("DOMContentLoaded", async () => {
               min="1" step="1" value="1" required>
           </div>
 
+          <div class="product-field">
+            <label for="draftStatus">Publishing choice *</label>
+            <select id="draftStatus" name="status" required>
+              <option value="draft">Save as draft</option>
+              <option value="published">Publish now</option>
+            </select>
+          </div>
+
           <div class="product-field product-field-full">
 
-            <label for="draftImage">Product photo</label>
+            <label for="draftImage">Product photo *</label>
 
             <div class="photo-upload-options">
 
@@ -292,39 +211,27 @@ document.addEventListener("DOMContentLoaded", async () => {
                 🖼️ Choose from device
               </label>
 
-              <input
-                type="file"
-                id="draftImage"
-                name="image"
-                accept="image/*"
-                hidden
-              >
+              <input type="file" id="draftImage"
+                accept="image/*" hidden>
 
-              <button
-                type="button"
-                id="takeProductPhoto"
-                class="photo-option-button"
-              >
+              <button type="button" id="takeProductPhoto"
+                class="photo-option-button">
                 📸 Take a photo
               </button>
 
-              <input
-                type="file"
-                id="draftCamera"
-                accept="image/*"
-                capture="environment"
-                hidden
-              >
+              <input type="file" id="draftCamera"
+                accept="image/*" capture="environment" hidden>
 
             </div>
 
             <small>
-              Take a new photograph or select one from your device.
               Maximum original size: 8 MB.
               When editing, you can keep the existing photo.
             </small>
 
-            <div id="imagePreviewArea" class="image-preview-area" hidden>
+            <div id="imagePreviewArea"
+              class="image-preview-area" hidden>
+
               <img id="imagePreview" alt="Product photo preview">
 
               <div class="image-preview-actions">
@@ -333,6 +240,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                   Remove selected photo
                 </button>
               </div>
+
             </div>
 
           </div>
@@ -347,37 +255,90 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
 
         <div class="product-form-actions">
-          <button type="submit" class="product-save-button" id="saveProductButton">
-            Save product draft
+
+          <button type="submit" id="saveProductButton"
+            class="product-save-button">
+            Save product
           </button>
 
-          <button type="button" class="product-cancel-button"
-            id="cancelEditButton" hidden>
+          <button type="button" id="cancelEditButton"
+            class="product-cancel-button" hidden>
             Cancel editing
           </button>
+
         </div>
 
-        <p id="productFormFeedback" role="status"
-          aria-live="polite" class="product-feedback"></p>
+        <p id="productFormFeedback"
+          role="status" aria-live="polite"
+          class="product-feedback"></p>
 
       </form>
     </div>
 
     <div class="panel-heading">
-      <h3>Saved product drafts</h3>
-      <span id="draftCount">0 drafts</span>
+      <h3>Products in database</h3>
+      <span id="productCount">Loading...</span>
     </div>
 
-    <div id="productDraftList" class="product-draft-list">
-      <p>No product drafts saved yet.</p>
+    <div id="productList" class="product-draft-list">
+      <p>Loading products...</p>
     </div>
   `;
 
+  // ========================================
+  // 5. PRODUCT FORM STYLES
+  // ========================================
 
-  // 6. FORM STYLES
   const style = document.createElement("style");
 
   style.textContent = `
+    .product-form-content {
+      padding: 22px;
+    }
+
+    .product-notice {
+      margin: 0 0 22px;
+    }
+
+    .product-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .product-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .product-field-full {
+      grid-column: 1 / -1;
+    }
+
+    .product-field label {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .product-field input,
+    .product-field select,
+    .product-field textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #dedbd1;
+      border-radius: 3px;
+      background: #fffefa;
+      color: #20231f;
+      font-size: 12px;
+    }
+
+    .product-field small {
+      color: #77796f;
+      font-size: 10px;
+    }
+
     .photo-upload-options {
       display: flex;
       flex-wrap: wrap;
@@ -402,53 +363,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       background: #82952e;
     }
 
-    .product-form-content { padding: 22px; }
-    .product-notice { margin: 0 0 22px; }
-
-    .product-form-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .product-field {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      min-width: 0;
-    }
-
-    .product-field-full { grid-column: 1 / -1; }
-
-    .product-field label {
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .product-field input,
-    .product-field select,
-    .product-field textarea {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #dedbd1;
-      border-radius: 3px;
-      background: #fffefa;
-      color: #20231f;
-      font-size: 12px;
-    }
-
-    .product-field input:focus,
-    .product-field select:focus,
-    .product-field textarea:focus {
-      outline: 2px solid #82952e;
-      outline-offset: 1px;
-    }
-
-    .product-field small {
-      color: #77796f;
-      font-size: 10px;
-    }
-
     .image-preview-area {
       margin-top: 12px;
       padding: 12px;
@@ -456,7 +370,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       background: #f5f2eb;
     }
 
-    .image-preview-area[hidden] { display: none; }
+    .image-preview-area[hidden] {
+      display: none;
+    }
 
     .image-preview-area img {
       display: block;
@@ -464,20 +380,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       height: 190px;
       max-width: 100%;
       object-fit: cover;
-      background: #e9e5da;
     }
 
     .image-preview-actions {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
       gap: 10px;
       margin-top: 10px;
     }
 
     .image-preview-actions span {
-      color: #77796f;
       font-size: 10px;
       overflow-wrap: anywhere;
     }
@@ -512,7 +425,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       color: #fffefa;
     }
 
-    .product-save-button:hover { background: #82952e; }
+    .product-save-button:hover {
+      background: #82952e;
+    }
 
     .product-save-button:disabled {
       opacity: .6;
@@ -525,11 +440,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     .product-feedback {
+      min-height: 18px;
       margin-top: 12px;
       font-size: 11px;
     }
 
-    .product-draft-list { padding: 20px; }
+    .product-draft-list {
+      padding: 20px;
+    }
 
     .draft-product {
       display: grid;
@@ -540,7 +458,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       border-bottom: 1px solid #dedbd1;
     }
 
-    .draft-product:last-child { border-bottom: none; }
+    .draft-product:last-child {
+      border-bottom: none;
+    }
 
     .draft-product img,
     .draft-image-placeholder {
@@ -553,10 +473,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     .draft-image-placeholder {
       display: grid;
       place-items: center;
-      padding: 5px;
       color: #77796f;
       font-size: 9px;
-      text-align: center;
     }
 
     .draft-product h4 {
@@ -594,12 +512,41 @@ document.addEventListener("DOMContentLoaded", async () => {
       color: #b84b40;
     }
 
-    .draft-delete-button:hover { background: #f5e1dd; }
-    .draft-edit-button:hover { background: #eef1df; }
+    .draft-edit-button:hover {
+      background: #eef1df;
+    }
+
+    .draft-delete-button:hover {
+      background: #f5e1dd;
+    }
+
+    .product-status {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 4px 8px;
+      background: #e8e4d9;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .product-status.published {
+      background: #e4edda;
+      color: #557b38;
+    }
+
+    .product-status.archived {
+      background: #f5e1dd;
+      color: #b84b40;
+    }
 
     @media (max-width: 600px) {
-      .product-form-grid { grid-template-columns: 1fr; }
-      .product-field-full { grid-column: auto; }
+      .product-form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .product-field-full {
+        grid-column: auto;
+      }
 
       .draft-product {
         grid-template-columns: 65px minmax(0, 1fr);
@@ -621,12 +568,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.head.appendChild(style);
 
+  // ========================================
+  // 6. FORM ELEMENTS AND STATE
+  // ========================================
 
-  // 7. FORM ELEMENTS AND EDITING STATE
-  const form = document.getElementById("productDraftForm");
-  const list = document.getElementById("productDraftList");
-  const count = document.getElementById("draftCount");
+  const form = document.getElementById("productForm");
+  const list = document.getElementById("productList");
+  const count = document.getElementById("productCount");
   const feedback = document.getElementById("productFormFeedback");
+
   const imageInput = document.getElementById("draftImage");
   const cameraInput = document.getElementById("draftCamera");
   const cameraButton = document.getElementById("takeProductPhoto");
@@ -635,16 +585,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   const previewImage = document.getElementById("imagePreview");
   const imageFileName = document.getElementById("imageFileName");
   const removeImageButton = document.getElementById("removeImageButton");
+
   const saveButton = document.getElementById("saveProductButton");
   const cancelButton = document.getElementById("cancelEditButton");
   const formHeading = document.getElementById("productFormHeading");
 
+  let products = [];
   let editingProductId = null;
   let selectedImageBlob = null;
   let selectedImageName = "";
   let previewObjectUrl = null;
-
-  const draftObjectUrls = new Map();
 
   cameraButton.addEventListener("click", () => {
     cameraInput.click();
@@ -655,6 +605,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     feedback.style.color = error ? "#b84b40" : "#557b38";
   }
 
+  // ========================================
+  // 7. PHOTO PREVIEW AND COMPRESSION
+  // ========================================
+
   function clearPreview() {
     if (previewObjectUrl) {
       URL.revokeObjectURL(previewObjectUrl);
@@ -663,6 +617,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     selectedImageBlob = null;
     selectedImageName = "";
+
     imageInput.value = "";
     cameraInput.value = "";
 
@@ -672,7 +627,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function displayPreview(blob, name) {
-    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+    }
 
     previewObjectUrl = URL.createObjectURL(blob);
     previewImage.src = previewObjectUrl;
@@ -680,8 +637,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     previewArea.hidden = false;
   }
 
-
-  // 8. PHOTO COMPRESSION
   function compressImage(file) {
     return new Promise((resolve, reject) => {
       const temporaryUrl = URL.createObjectURL(file);
@@ -691,12 +646,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         URL.revokeObjectURL(temporaryUrl);
 
         const maxDimension = 1200;
+
         const scale = Math.min(
           1,
           maxDimension / Math.max(image.width, image.height)
         );
 
         const canvas = document.createElement("canvas");
+
         canvas.width = Math.max(1, Math.round(image.width * scale));
         canvas.height = Math.max(1, Math.round(image.height * scale));
 
@@ -707,7 +664,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
 
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        context.drawImage(
+          image,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
 
         canvas.toBlob(blob => {
           if (!blob) {
@@ -728,8 +691,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-
-  // 9. SELECT OR REPLACE PHOTO
   async function handlePhotoSelection(event) {
     const file = event.target.files[0];
 
@@ -750,12 +711,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       selectedImageBlob = await compressImage(file);
       selectedImageName = file.name || "Camera photo";
+
       displayPreview(selectedImageBlob, selectedImageName);
       showFeedback("Photo selected successfully.");
+
     } catch (error) {
       event.target.value = "";
       selectedImageBlob = null;
-      selectedImageName = "";
+
       showFeedback(error.message, true);
     }
   }
@@ -768,108 +731,135 @@ document.addEventListener("DOMContentLoaded", async () => {
     showFeedback("Selected photo removed.");
   });
 
+  // ========================================
+  // 8. RESET FORM
+  // ========================================
 
-  // 10. RESET FORM AND EXIT EDIT MODE
   function resetProductForm() {
     form.reset();
     clearPreview();
 
     editingProductId = null;
-    imageInput.required = false;
 
     formHeading.textContent = "Add a product";
-    saveButton.textContent = "Save product draft";
+    saveButton.textContent = "Save product";
     cancelButton.hidden = true;
   }
 
   cancelButton.addEventListener("click", () => {
     resetProductForm();
-    showFeedback("Editing cancelled. No changes were saved.");
+    showFeedback("Editing cancelled.");
   });
 
+  // ========================================
+  // 9. DATABASE PHOTO HELPERS
+  // ========================================
 
-  // 11. EDIT EXISTING PRODUCT
-  async function editDraft(productId) {
-    const product = productDrafts.find(item => item.id === productId);
+  function getPublicImageUrl(path) {
+    if (!path) return "";
 
-    if (!product) {
-      showFeedback("Product draft could not be found.", true);
+    const { data } = client.storage
+      .from("product-images")
+      .getPublicUrl(path);
+
+    return data.publicUrl;
+  }
+
+  async function uploadProductImage(productId, blob) {
+    const imagePath =
+      `${productId}/${Date.now()}-product.jpg`;
+
+    const { error } = await client.storage
+      .from("product-images")
+      .upload(imagePath, blob, {
+        contentType: "image/jpeg",
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    return imagePath;
+  }
+
+  async function removeStoredImage(path) {
+    if (!path) return;
+
+    const { error } = await client.storage
+      .from("product-images")
+      .remove([path]);
+
+    if (error) {
+      console.warn("Could not remove old product photo:", error);
+    }
+  }
+
+  // ========================================
+  // 10. LOAD PRODUCTS FROM SUPABASE
+  // ========================================
+
+  async function loadProducts() {
+    list.innerHTML = "<p>Loading products...</p>";
+
+    const { data, error } = await client
+      .from("products")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Could not load products:", error);
+
+      list.innerHTML =
+        "<p>Products could not be loaded. Please refresh.</p>";
+
+      count.textContent = "Unavailable";
+      showFeedback(error.message, true);
       return;
     }
 
-    resetProductForm();
+    products = data || [];
 
-    editingProductId = productId;
-    imageInput.required = false;
-
-    form.elements.name.value = product.name || "";
-    form.elements.category.value = product.category || "";
-    form.elements.price.value = product.price ?? "";
-    form.elements.cost.value = product.cost ?? 0;
-    form.elements.size.value = product.size || "";
-    form.elements.condition.value = product.condition || "";
-    form.elements.quantity.value = product.quantity ?? 1;
-    form.elements.description.value = product.description || "";
-
-    formHeading.textContent = "Edit product";
-    saveButton.textContent = "Save changes";
-    cancelButton.hidden = false;
-
-    try {
-      const existingImage = await getProductImage(productId);
-
-      if (existingImage) {
-        displayPreview(
-          existingImage,
-          product.imageName || "Existing product photo"
-        );
-      } else if (product.image) {
-        previewImage.src = product.image;
-        imageFileName.textContent = "Existing product photo";
-        previewArea.hidden = false;
-      }
-    } catch (error) {
-      console.warn("Could not load existing photo:", error);
-    }
-
-    showFeedback(`Editing "${product.name}". Make your changes below.`);
-    productFormScroll();
+    await renderProducts();
   }
 
-  function productFormScroll() {
-    productPanel.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
+  // ========================================
+  // 11. DISPLAY DATABASE PRODUCTS
+  // ========================================
 
-    form.elements.name.focus({ preventScroll: true });
-  }
-
-
-  // 12. DISPLAY PRODUCT DRAFTS
-  async function renderDrafts() {
-    draftObjectUrls.forEach(url => URL.revokeObjectURL(url));
-    draftObjectUrls.clear();
-
+  async function renderProducts() {
     list.innerHTML = "";
 
     count.textContent =
-      `${productDrafts.length} draft${productDrafts.length === 1 ? "" : "s"}`;
+      `${products.length} product${products.length === 1 ? "" : "s"}`;
 
-    if (productDrafts.length === 0) {
+    if (!products.length) {
       const empty = document.createElement("p");
-      empty.textContent = "No product drafts saved yet.";
+      empty.textContent = "No products in the database yet.";
       empty.style.color = "#77796f";
-      empty.style.fontSize = "11px";
       list.appendChild(empty);
       return;
     }
 
-    for (const product of productDrafts) {
+    for (const product of products) {
       const card = document.createElement("article");
       card.className = "draft-product";
 
       const imageContainer = document.createElement("div");
+
+      if (product.image_path) {
+        const image = document.createElement("img");
+
+        image.src = getPublicImageUrl(product.image_path);
+        image.alt = product.name;
+        image.loading = "lazy";
+
+        image.addEventListener("error", () => {
+          image.replaceWith(makePlaceholder());
+        });
+
+        imageContainer.appendChild(image);
+      } else {
+        imageContainer.appendChild(makePlaceholder());
+      }
 
       function makePlaceholder() {
         const placeholder = document.createElement("div");
@@ -878,56 +868,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         return placeholder;
       }
 
-      try {
-        const blob = await getProductImage(product.id);
-
-        if (blob) {
-          const image = document.createElement("img");
-          const url = URL.createObjectURL(blob);
-
-          draftObjectUrls.set(product.id, url);
-          image.src = url;
-          image.alt = product.name || "Product photo";
-          image.loading = "lazy";
-
-          imageContainer.appendChild(image);
-        } else if (product.image) {
-          const image = document.createElement("img");
-          image.src = product.image;
-          image.alt = product.name || "Product photo";
-
-          image.addEventListener("error", () => {
-            image.replaceWith(makePlaceholder());
-          });
-
-          imageContainer.appendChild(image);
-        } else {
-          imageContainer.appendChild(makePlaceholder());
-        }
-      } catch (error) {
-        console.warn("Could not load product photo:", error);
-        imageContainer.appendChild(makePlaceholder());
-      }
-
       const details = document.createElement("div");
 
       const name = document.createElement("h4");
-      name.textContent = product.name || "Unnamed product";
+      name.textContent = product.name;
 
       const category = document.createElement("p");
-      category.textContent = `Category: ${product.category || "Not specified"}`;
+      category.textContent = `Category: ${product.category}`;
 
       const price = document.createElement("p");
       price.textContent =
-        `Selling price: KSh ${Number(product.price || 0).toLocaleString("en-KE")}`;
+        `Selling price: KSh ${Number(product.selling_price).toLocaleString("en-KE")}`;
 
       const stock = document.createElement("p");
-      stock.textContent = `Quantity received: ${product.quantity ?? 0}`;
+      stock.textContent =
+        `Available quantity: ${product.quantity_available}`;
 
-      const status = document.createElement("p");
-      status.textContent = product.supabaseId
-  ? "Status: Transferred to database — saved as draft"
-  : "Status: Local draft — not published";
+      const status = document.createElement("span");
+      status.className = `product-status ${product.status}`;
+      status.textContent = product.status.toUpperCase();
 
       details.append(name, category, price, stock, status);
 
@@ -940,143 +899,91 @@ document.addEventListener("DOMContentLoaded", async () => {
       editButton.textContent = "Edit product";
 
       editButton.addEventListener("click", () => {
-        editDraft(product.id);
+        editProduct(product.id);
+      });
+
+      const statusButton = document.createElement("button");
+      statusButton.type = "button";
+      statusButton.className = "draft-edit-button";
+
+      if (product.status === "published") {
+        statusButton.textContent = "Unpublish";
+      } else {
+        statusButton.textContent = "Publish";
+      }
+
+      statusButton.disabled = product.status === "archived";
+
+      statusButton.addEventListener("click", () => {
+        changeProductStatus(
+          product.id,
+          product.status === "published" ? "draft" : "published"
+        );
       });
 
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
       deleteButton.className = "draft-delete-button";
-      deleteButton.textContent = "Delete draft";
+      deleteButton.textContent = "Delete product";
 
       deleteButton.addEventListener("click", () => {
-        deleteDraft(product.id);
+        deleteProduct(product.id);
       });
 
-      const transferButton = document.createElement("button");
-transferButton.type = "button";
-transferButton.className = "draft-edit-button";
-transferButton.textContent = "Transfer to database";
-       transferButton.disabled = Boolean(product.supabaseId);
+      actions.append(editButton, statusButton, deleteButton);
 
-transferButton.addEventListener("click", () => {
-  transferDraftToSupabase(product.id);
-});
-transferButton.disabled = Boolean(product.supabaseId);
-
-actions.append(editButton, transferButton, deleteButton);
       card.append(imageContainer, details, actions);
       list.appendChild(card);
     }
   }
-   // TRANSFER LOCAL PRODUCT DRAFT TO SUPABASE
-async function transferDraftToSupabase(productId) {
-  const product = productDrafts.find(item => item.id === productId);
 
-  if (!product || product.supabaseId) return;
+  // ========================================
+  // 12. EDIT DATABASE PRODUCT
+  // ========================================
 
-  if (!confirm(`Transfer "${product.name}" to the database as a draft?`)) {
-    return;
+  async function editProduct(productId) {
+    const product = products.find(item => item.id === productId);
+
+    if (!product) {
+      showFeedback("Product could not be found.", true);
+      return;
+    }
+
+    resetProductForm();
+
+    editingProductId = productId;
+
+    form.elements.name.value = product.name || "";
+    form.elements.category.value = product.category || "";
+    form.elements.price.value = product.selling_price ?? "";
+    form.elements.cost.value = product.purchase_cost ?? 0;
+    form.elements.size.value = product.size || "";
+    form.elements.condition.value = product.item_condition || "";
+    form.elements.quantity.value = product.quantity_received ?? 1;
+    form.elements.status.value = product.status || "draft";
+    form.elements.description.value = product.description || "";
+
+    formHeading.textContent = "Edit product";
+    saveButton.textContent = "Save changes";
+    cancelButton.hidden = false;
+
+    if (product.image_path) {
+      previewImage.src = getPublicImageUrl(product.image_path);
+      imageFileName.textContent = "Existing product photo";
+      previewArea.hidden = false;
+    }
+
+    showFeedback(`Editing "${product.name}".`);
+    productPanel.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
   }
 
-  let insertedId = null;
-  let uploadedPath = null;
+  // ========================================
+  // 13. SAVE OR UPDATE DATABASE PRODUCT
+  // ========================================
 
-  try {
-    showFeedback(`Transferring "${product.name}"...`);
-
-    const photo = await getProductImage(productId);
-
-    if (!photo) {
-      throw new Error("This product has no saved photo. Please add one first.");
-    }
-
-    // Create the database product record.
-    const { data: newProduct, error: insertError } = await client
-      .from("products")
-      .insert({
-        name: product.name,
-        description: product.description,
-        category: product.category,
-        size: product.size,
-        item_condition: product.condition,
-        selling_price: product.price,
-        purchase_cost: product.cost,
-        quantity_received: product.quantity,
-        quantity_available: product.quantity,
-        status: "draft",
-        created_by: sessionData.session.user.id
-      })
-      .select("id")
-      .single();
-
-    if (insertError) throw insertError;
-
-    insertedId = newProduct.id;
-
-    // Upload the product photo.
-    const imagePath = `${insertedId}/product.jpg`;
-
-    const { error: uploadError } = await client.storage
-      .from("product-images")
-      .upload(imagePath, photo, {
-        contentType: "image/jpeg",
-        upsert: false
-      });
-
-    if (uploadError) throw uploadError;
-
-    uploadedPath = imagePath;
-
-    // Link the uploaded photo to the database record.
-    const { error: updateError } = await client
-      .from("products")
-      .update({ image_path: imagePath })
-      .eq("id", insertedId);
-
-    if (updateError) throw updateError;
-
-    // Remember the database ID in the local draft.
-    product.supabaseId = insertedId;
-    product.supabaseImagePath = imagePath;
-
-    if (!saveDrafts()) {
-      throw new Error(
-        "The database transfer succeeded, but the local transfer record could not be saved. Please contact us before trying again."
-      );
-    }
-
-    await renderDrafts();
-
-    showFeedback(
-      `"${product.name}" was transferred successfully and saved as a database draft.`
-    );
-
-  } catch (error) {
-    console.error("Product transfer failed:", error);
-
-    // Clean up incomplete database records.
-    if (uploadedPath) {
-      await client.storage
-        .from("product-images")
-        .remove([uploadedPath]);
-    }
-
-    if (insertedId) {
-      await client
-        .from("products")
-        .delete()
-        .eq("id", insertedId);
-    }
-
-    showFeedback(
-      error.message || "The product could not be transferred.",
-      true
-    );
-  }
-}
-
-
-  // 13. SAVE NEW PRODUCT OR UPDATE EXISTING PRODUCT
   form.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -1085,7 +992,18 @@ async function transferDraftToSupabase(productId) {
       return;
     }
 
-    if (!editingProductId && !selectedImageBlob) {
+    const isEditing = Boolean(editingProductId);
+
+    const existingProduct = isEditing
+      ? products.find(item => item.id === editingProductId)
+      : null;
+
+    if (isEditing && !existingProduct) {
+      showFeedback("The product could not be found.", true);
+      return;
+    }
+
+    if (!isEditing && !selectedImageBlob) {
       showFeedback("Please choose a product photo first.", true);
       return;
     }
@@ -1098,7 +1016,7 @@ async function transferDraftToSupabase(productId) {
 
     if (
       !Number.isFinite(price) ||
-      price < 1 ||
+      price < 0 ||
       !Number.isFinite(cost) ||
       cost < 0 ||
       !Number.isInteger(quantity) ||
@@ -1111,126 +1029,207 @@ async function transferDraftToSupabase(productId) {
     const productData = {
       name: String(data.get("name")).trim(),
       category: String(data.get("category")),
-      price,
-      cost,
+      selling_price: price,
+      purchase_cost: cost,
       size: String(data.get("size")).trim(),
-      condition: String(data.get("condition")),
-      quantity,
-      description: String(data.get("description")).trim()
+      item_condition: String(data.get("condition")),
+      quantity_received: quantity,
+      quantity_available: quantity,
+      description: String(data.get("description")).trim(),
+      status: String(data.get("status"))
     };
-
-    const isEditing = Boolean(editingProductId);
-    const existingProduct = isEditing
-      ? productDrafts.find(item => item.id === editingProductId)
-      : null;
-
-    if (isEditing && !existingProduct) {
-      showFeedback("The product being edited could not be found.", true);
-      return;
-    }
-
-    const product = isEditing
-      ? {
-          ...existingProduct,
-          ...productData,
-          updatedAt: new Date().toISOString()
-        }
-      : {
-          id: `draft-${Date.now()}`,
-          ...productData,
-          image: "",
-          imageName: "",
-          status: "draft",
-          createdAt: new Date().toISOString()
-        };
 
     saveButton.disabled = true;
     saveButton.textContent = isEditing ? "Updating..." : "Saving...";
 
-    try {
-      if (selectedImageBlob) {
-        await saveProductImage(product.id, selectedImageBlob);
-        product.imageName = selectedImageName || "Product photo";
-      }
+    let insertedId = null;
+    let uploadedPath = null;
 
+    try {
       if (isEditing) {
-        const index = productDrafts.findIndex(
-          item => item.id === editingProductId
+        // Update the existing database product.
+        const { error } = await client
+          .from("products")
+          .update(productData)
+          .eq("id", editingProductId);
+
+        if (error) throw error;
+
+        // Upload a replacement photo only if selected.
+        if (selectedImageBlob) {
+          uploadedPath = await uploadProductImage(
+            editingProductId,
+            selectedImageBlob
+          );
+
+          const oldPath = existingProduct.image_path;
+
+          const { error: imageUpdateError } = await client
+            .from("products")
+            .update({ image_path: uploadedPath })
+            .eq("id", editingProductId);
+
+          if (imageUpdateError) {
+            await removeStoredImage(uploadedPath);
+            uploadedPath = null;
+            throw imageUpdateError;
+          }
+
+          await removeStoredImage(oldPath);
+        }
+
+        showFeedback(
+          `"${productData.name}" updated successfully in the database.`
         );
 
-        productDrafts[index] = product;
       } else {
-        productDrafts.unshift(product);
-      }
+        // Insert a new database product.
+        const { data: newProduct, error } = await client
+          .from("products")
+          .insert({
+            ...productData,
+            created_by: adminUser.id
+          })
+          .select("id")
+          .single();
 
-      if (!saveDrafts()) {
-        throw new Error(
-          "Could not save the changes in this browser. Please try again."
+        if (error) throw error;
+
+        insertedId = newProduct.id;
+
+        // Upload the product photo.
+        uploadedPath = await uploadProductImage(
+          insertedId,
+          selectedImageBlob
+        );
+
+        // Link the uploaded photo to the product.
+        const { error: imageUpdateError } = await client
+          .from("products")
+          .update({ image_path: uploadedPath })
+          .eq("id", insertedId);
+
+        if (imageUpdateError) throw imageUpdateError;
+
+        showFeedback(
+          productData.status === "published"
+            ? `"${productData.name}" saved and marked as published.`
+            : `"${productData.name}" saved successfully as a database draft.`
         );
       }
 
       resetProductForm();
-      await renderDrafts();
-
-      showFeedback(
-        isEditing
-          ? "Product updated successfully. Your changes are saved in this browser."
-          : "Product draft and photo saved successfully in this browser."
-      );
+      await loadProducts();
 
     } catch (error) {
       console.error("Product save failed:", error);
-      showFeedback(error.message || "Could not save the product.", true);
+
+      // Clean up a newly created incomplete record.
+      if (!isEditing && insertedId) {
+        if (uploadedPath) {
+          await removeStoredImage(uploadedPath);
+        }
+
+        await client
+          .from("products")
+          .delete()
+          .eq("id", insertedId);
+      }
+
+      showFeedback(
+        error.message || "The product could not be saved.",
+        true
+      );
 
     } finally {
       saveButton.disabled = false;
       saveButton.textContent = editingProductId
         ? "Save changes"
-        : "Save product draft";
+        : "Save product";
     }
   });
 
+  // ========================================
+  // 14. PUBLISH OR UNPUBLISH PRODUCT
+  // ========================================
 
-  // 14. DELETE PRODUCT DRAFT
-  async function deleteDraft(productId) {
-    const product = productDrafts.find(item => item.id === productId);
+  async function changeProductStatus(productId, newStatus) {
+    const product = products.find(item => item.id === productId);
 
     if (!product) return;
 
-    if (!confirm(`Delete "${product.name}" from your saved drafts?`)) {
+    const action = newStatus === "published"
+      ? "publish"
+      : "unpublish";
+
+    if (!confirm(`${action.toUpperCase()} "${product.name}"?`)) {
       return;
     }
 
-    const originalDrafts = [...productDrafts];
+    const { error } = await client
+      .from("products")
+      .update({ status: newStatus })
+      .eq("id", productId);
 
-    productDrafts = productDrafts.filter(item => item.id !== productId);
-
-    if (!saveDrafts()) {
-      productDrafts = originalDrafts;
-      alert("The draft could not be deleted. Please try again.");
+    if (error) {
+      console.error("Status update failed:", error);
+      showFeedback(error.message, true);
       return;
     }
 
-    try {
-      await deleteProductImage(productId);
-    } catch (error) {
-      console.warn("Could not delete the stored photo:", error);
+    showFeedback(
+      newStatus === "published"
+        ? `"${product.name}" is now published.`
+        : `"${product.name}" has been moved back to drafts.`
+    );
+
+    await loadProducts();
+  }
+
+  // ========================================
+  // 15. DELETE DATABASE PRODUCT
+  // ========================================
+
+  async function deleteProduct(productId) {
+    const product = products.find(item => item.id === productId);
+
+    if (!product) return;
+
+    if (!confirm(
+      `Permanently delete "${product.name}" and its database record?`
+    )) {
+      return;
     }
+
+    const { error } = await client
+      .from("products")
+      .delete()
+      .eq("id", productId);
+
+    if (error) {
+      console.error("Product deletion failed:", error);
+      showFeedback(error.message, true);
+      return;
+    }
+
+    await removeStoredImage(product.image_path);
 
     if (editingProductId === productId) {
       resetProductForm();
     }
 
-    await renderDrafts();
-    showFeedback("Product draft deleted.");
+    showFeedback(`"${product.name}" deleted from the database.`);
+    await loadProducts();
   }
 
+  // ========================================
+  // 16. START DASHBOARD
+  // ========================================
 
-  // 15. START DASHBOARD
-  renderDrafts();
+  await loadProducts();
 
   console.log(
-    "KIKI 012THRIFTS Admin Dashboard loaded. Product editing is enabled."
+    "KIKI 012THRIFTS Admin Dashboard loaded. Database product management is enabled."
   );
 
 });
