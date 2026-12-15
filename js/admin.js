@@ -14,7 +14,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     alert("Database connection unavailable. Please refresh the page.");
     return;
   }
+   
+  // Confirm the administrator is logged in.
+  const { data: sessionData, error: sessionError } =
+    await client.auth.getSession();
 
+  if (sessionError || !sessionData.session) {
+    alert("Your administrator session has expired. Please log in again.");
+    window.location.href = "admin.html";
+    return;
+  }
+   
   // 1. DASHBOARD NAVIGATION
   const navLinks = document.querySelectorAll(".admin-nav a");
   const sections = document.querySelectorAll(".admin-main .admin-section[id]");
