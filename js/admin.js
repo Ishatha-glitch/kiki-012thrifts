@@ -191,7 +191,7 @@ document.addEventListener("DOMContentLoaded", () => {
   productPanel.innerHTML = `
     <div class="panel-heading">
       <h3 id="productFormHeading">Add a product</h3>
-      <span>Local draft mode</span>
+      <span>Database-connected product management</span>
     </div>
 
     <div class="product-form-content">
