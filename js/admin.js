@@ -925,7 +925,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       stock.textContent = `Quantity received: ${product.quantity ?? 0}`;
 
       const status = document.createElement("p");
-      status.textContent = "Status: Local draft — not published";
+      status.textContent = product.supabaseId
+  ? "Status: Transferred to database — saved as draft"
+  : "Status: Local draft — not published";
 
       details.append(name, category, price, stock, status);
 
