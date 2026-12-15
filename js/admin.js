@@ -6,6 +6,14 @@
 */
 
 document.addEventListener("DOMContentLoaded", () => {
+     // Supabase connection
+  const client = window.supabaseClient;
+
+  if (!client) {
+    console.error("KIKI Supabase client is not available.");
+    alert("Database connection unavailable. Please refresh the page.");
+    return;
+  }
 
   // 1. DASHBOARD NAVIGATION
   const navLinks = document.querySelectorAll(".admin-nav a");
