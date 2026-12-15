@@ -954,6 +954,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 transferButton.type = "button";
 transferButton.className = "draft-edit-button";
 transferButton.textContent = "Transfer to database";
+       transferButton.disabled = Boolean(product.supabaseId);
+
+transferButton.addEventListener("click", () => {
+  transferDraftToSupabase(product.id);
+});
 transferButton.disabled = Boolean(product.supabaseId);
 
 actions.append(editButton, transferButton, deleteButton);
