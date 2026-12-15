@@ -966,6 +966,112 @@ actions.append(editButton, transferButton, deleteButton);
       list.appendChild(card);
     }
   }
+   // TRANSFER LOCAL PRODUCT DRAFT TO SUPABASE
+async function transferDraftToSupabase(productId) {
+  const product = productDrafts.find(item => item.id === productId);
+
+  if (!product || product.supabaseId) return;
+
+  if (!confirm(`Transfer "${product.name}" to the database as a draft?`)) {
+    return;
+  }
+
+  let insertedId = null;
+  let uploadedPath = null;
+
+  try {
+    showFeedback(`Transferring "${product.name}"...`);
+
+    const photo = await getProductImage(productId);
+
+    if (!photo) {
+      throw new Error("This product has no saved photo. Please add one first.");
+    }
+
+    // Create the database product record.
+    const { data: newProduct, error: insertError } = await client
+      .from("products")
+      .insert({
+        name: product.name,
+        description: product.description,
+        category: product.category,
+        size: product.size,
+        item_condition: product.condition,
+        selling_price: product.price,
+        purchase_cost: product.cost,
+        quantity_received: product.quantity,
+        quantity_available: product.quantity,
+        status: "draft",
+        created_by: sessionData.session.user.id
+      })
+      .select("id")
+      .single();
+
+    if (insertError) throw insertError;
+
+    insertedId = newProduct.id;
+
+    // Upload the product photo.
+    const imagePath = `${insertedId}/product.jpg`;
+
+    const { error: uploadError } = await client.storage
+      .from("product-images")
+      .upload(imagePath, photo, {
+        contentType: "image/jpeg",
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    uploadedPath = imagePath;
+
+    // Link the uploaded photo to the database record.
+    const { error: updateError } = await client
+      .from("products")
+      .update({ image_path: imagePath })
+      .eq("id", insertedId);
+
+    if (updateError) throw updateError;
+
+    // Remember the database ID in the local draft.
+    product.supabaseId = insertedId;
+    product.supabaseImagePath = imagePath;
+
+    if (!saveDrafts()) {
+      throw new Error(
+        "The database transfer succeeded, but the local transfer record could not be saved. Please contact us before trying again."
+      );
+    }
+
+    await renderDrafts();
+
+    showFeedback(
+      `"${product.name}" was transferred successfully and saved as a database draft.`
+    );
+
+  } catch (error) {
+    console.error("Product transfer failed:", error);
+
+    // Clean up incomplete database records.
+    if (uploadedPath) {
+      await client.storage
+        .from("product-images")
+        .remove([uploadedPath]);
+    }
+
+    if (insertedId) {
+      await client
+        .from("products")
+        .delete()
+        .eq("id", insertedId);
+    }
+
+    showFeedback(
+      error.message || "The product could not be transferred.",
+      true
+    );
+  }
+}
 
 
   // 13. SAVE NEW PRODUCT OR UPDATE EXISTING PRODUCT
