@@ -9,10 +9,10 @@
 
   <link rel="stylesheet" href="css/admin.css">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-config.js"></script>
-<script src="js/admin-auth.js?v=2" defer></script>
-<script src="js/admin.js?v=4" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/admin-auth.js?v=2" defer></script>
+  <script src="js/admin.js?v=5" defer></script>
 </head>
 
 <style id="adminDashboardVisibility">
@@ -20,6 +20,7 @@
     display: none;
   }
 </style>
+
 <body class="admin-body">
 
   <div class="admin-layout">
@@ -57,7 +58,6 @@
     <!-- MAIN CONTENT -->
     <main class="admin-main">
 
-      <!-- TOP BAR -->
       <header class="admin-topbar">
         <div>
           <p class="admin-eyebrow">BUSINESS CONTROL CENTRE</p>
@@ -78,7 +78,6 @@
             <h2>Business performance</h2>
             <p>Your store's key figures at a glance.</p>
           </div>
-
           <span class="period-label">All-time overview</span>
         </div>
 
@@ -168,10 +167,9 @@
           </div>
 
           <div class="empty-state">
-            <h3>Product management is coming next</h3>
+            <h3>Product management is loading</h3>
             <p>
-              This area will allow you to upload product photos,
-              descriptions, sizes, prices, categories and stock quantities.
+              Your product form and database catalogue will appear here.
             </p>
           </div>
         </div>
@@ -216,6 +214,7 @@
         </div>
 
         <div class="stats-grid">
+
           <article class="stat-card">
             <p>Stock received</p>
             <h3 id="stockReceived">—</h3>
@@ -239,6 +238,7 @@
             <h3 id="stockValue">—</h3>
             <small>Value of available stock</small>
           </article>
+
         </div>
 
         <div class="admin-panel">
@@ -337,6 +337,7 @@
         </div>
 
         <div class="stats-grid">
+
           <article class="stat-card">
             <p>New orders</p>
             <h3 id="newOrders">—</h3>
@@ -360,6 +361,7 @@
             <h3 id="completedOrders">—</h3>
             <small>Delivered or collected</small>
           </article>
+
         </div>
 
         <div class="admin-panel">
@@ -416,6 +418,7 @@
         </div>
 
         <div class="stats-grid">
+
           <article class="stat-card">
             <p>Total visits</p>
             <h3 id="totalVisits">—</h3>
@@ -439,6 +442,7 @@
             <h3 id="checkoutStarts">—</h3>
             <small>Customers entering checkout</small>
           </article>
+
         </div>
 
         <div class="admin-panel">
