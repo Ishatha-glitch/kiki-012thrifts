@@ -252,14 +252,10 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="product-field">
             <label for="draftCondition">Condition *</label>
             <select id="draftCondition" name="condition" required>
-              <option value="">Choose condition</option>
-              <option value="New with tags">New with tags</option>
-              <option value="New without tags">New without tags</option>
-              <option value="Excellent">Excellent</option>
-              <option value="Very good">Very good</option>
-              <option value="Good">Good</option>
-              <option value="Fair">Fair</option>
-            </select>
+  <option value="">Choose condition</option>
+  <option value="New">New</option>
+  <option value="Second-hand">Second-hand</option>
+</select>
           </div>
 
           <div class="product-field">
