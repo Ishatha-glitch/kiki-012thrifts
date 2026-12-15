@@ -5,7 +5,7 @@
    Product drafts and photos remain local to this browser.
 */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
      // Supabase connection
   const client = window.supabaseClient;
 
