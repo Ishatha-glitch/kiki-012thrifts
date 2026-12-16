@@ -1,365 +1,329 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Secure checkout preview at KIKI 012THRIFTS.">
-  <title>Checkout | KIKI 012THRIFTS</title>
- <link rel="stylesheet" href="css/styles.css?v=3">
+"use strict";
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-config.js?v=3"></script>
-<script src="js/checkout.js?v=3" defer></script>
-  <style>
-    .checkout-page {
-      width: min(1100px, calc(100% - 40px));
-      margin: auto;
-      padding: 65px 0 100px;
+/*
+  KIKI 012THRIFTS
+  Live product checkout preview.
+  Customers can choose which bag items to include.
+  No real orders or payments are submitted yet.
+*/
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const client = window.supabaseClient;
+  const BAG_STORAGE_KEY = "kiki012_bag_v2";
+
+  const form = document.getElementById("checkoutForm");
+  const itemsContainer = document.getElementById("checkoutItems");
+  const itemCount = document.getElementById("checkoutItemCount");
+  const subtotalElement = document.getElementById("checkoutSubtotal");
+  const totalElement = document.getElementById("checkoutTotal");
+  const bagCount = document.getElementById("bagCount");
+  const currentYear = document.getElementById("currentYear");
+  const feedback = document.getElementById("checkoutFeedback");
+
+  const deliveryFields = document.getElementById("deliveryFields");
+  const pickupFields = document.getElementById("pickupFields");
+  const deliveryCounty = document.getElementById("deliveryCounty");
+  const deliveryTown = document.getElementById("deliveryTown");
+  const deliveryAddress = document.getElementById("deliveryAddress");
+  const pickupArea = document.getElementById("pickupArea");
+
+  let bag = [];
+  let products = [];
+  let selectedIds = new Set();
+
+  function loadBag() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
+      );
+
+      return Array.isArray(saved)
+        ? [...new Set(saved.filter(id => typeof id === "string"))]
+        : [];
+    } catch (error) {
+      console.error("Could not read shopping bag:", error);
+      return [];
+    }
+  }
+
+  function formatPrice(amount) {
+    return "KSh " + Number(amount).toLocaleString("en-KE");
+  }
+
+  function getProductImage(product) {
+    if (!product.image_path) {
+      return "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
     }
 
-    .checkout-heading { margin-bottom: 35px; }
+    const result = client.storage
+      .from("product-images")
+      .getPublicUrl(product.image_path);
 
-    .checkout-heading h1 {
-      font-family: var(--font-heading);
-      font-size: clamp(38px, 6vw, 58px);
-      font-weight: 500;
+    return result.data.publicUrl;
+  }
+
+  function updateTotals() {
+    const selectedProducts = products.filter(product =>
+      selectedIds.has(product.id)
+    );
+
+    const subtotal = selectedProducts.reduce(
+      (sum, product) => sum + Number(product.selling_price),
+      0
+    );
+
+    itemCount.textContent = String(selectedProducts.length);
+    subtotalElement.textContent = formatPrice(subtotal);
+    totalElement.textContent = formatPrice(subtotal);
+
+    return {
+      itemCount: selectedProducts.length,
+      subtotal,
+      products: selectedProducts
+    };
+  }
+
+  function renderProducts() {
+    itemsContainer.replaceChildren();
+
+    products.forEach(product => {
+      const item = document.createElement("div");
+      item.className = "summary-product";
+
+      const image = document.createElement("img");
+      image.src = getProductImage(product);
+      image.alt = product.name;
+      image.loading = "lazy";
+
+      image.onerror = () => {
+        image.src =
+          "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
+      };
+
+      const information = document.createElement("div");
+
+      const name = document.createElement("h3");
+      name.textContent = product.name;
+
+      const details = document.createElement("p");
+      details.textContent =
+        (product.category || "Fashion") +
+        " · Size " + (product.size || "Not specified");
+
+      const price = document.createElement("strong");
+      price.textContent = formatPrice(product.selling_price);
+
+      const selectionLabel = document.createElement("label");
+      selectionLabel.style.display = "flex";
+      selectionLabel.style.alignItems = "center";
+      selectionLabel.style.gap = "6px";
+      selectionLabel.style.marginTop = "9px";
+      selectionLabel.style.fontSize = "11px";
+      selectionLabel.style.cursor = "pointer";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selectedIds.has(product.id);
+      checkbox.style.width = "auto";
+      checkbox.style.minHeight = "auto";
+
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) {
+          selectedIds.add(product.id);
+        } else {
+          selectedIds.delete(product.id);
+        }
+
+        updateTotals();
+      });
+
+      const labelText = document.createElement("span");
+      labelText.textContent = "Include in this order";
+
+      selectionLabel.append(checkbox, labelText);
+      information.append(name, details, selectionLabel);
+      item.append(image, information, price);
+
+      itemsContainer.appendChild(item);
+    });
+
+    updateTotals();
+  }
+
+  function showEmptyMessage(message) {
+    itemsContainer.replaceChildren();
+
+    const notice = document.createElement("p");
+    notice.textContent = message;
+    notice.setAttribute("role", "status");
+
+    itemsContainer.appendChild(notice);
+
+    if (form) {
+      form.hidden = true;
+    }
+  }
+
+  async function loadProducts() {
+    if (!client) {
+      showEmptyMessage(
+        "We couldn't connect to the shop. Please refresh and try again."
+      );
+      return;
     }
 
-    .checkout-layout {
-      display: grid;
-      grid-template-columns: 1.4fr 0.8fr;
-      align-items: start;
-      gap: 35px;
+    bag = loadBag();
+
+    if (bagCount) {
+      bagCount.textContent = String(bag.length);
     }
 
-    .checkout-form,
-    .checkout-summary {
-      padding: 28px;
-      border: 1px solid var(--border);
-      background: var(--white);
+    if (bag.length === 0) {
+      showEmptyMessage(
+        "Your shopping bag is empty. Add some finds before checkout."
+      );
+      return;
     }
 
-    .checkout-section { margin-bottom: 32px; }
+    itemsContainer.textContent = "Loading your selected finds...";
 
-    .checkout-section h2,
-    .checkout-summary h2 {
-      margin-bottom: 18px;
-      font-family: var(--font-heading);
-      font-size: 25px;
-      font-weight: 500;
+    const { data, error } = await client
+      .from("products")
+      .select(
+        "id, name, category, size, item_condition, selling_price, image_path, status, quantity_available"
+      )
+      .in("id", bag)
+      .eq("status", "published")
+      .gt("quantity_available", 0);
+
+    if (error) {
+      console.error("Checkout product loading failed:", error);
+      showEmptyMessage(
+        "We couldn't load your products. Please refresh and try again."
+      );
+      return;
     }
 
-    .checkout-form label {
-      display: block;
-      margin: 15px 0 7px;
-      font-size: 11px;
-      font-weight: 700;
+    products = data || [];
+
+    if (products.length === 0) {
+      showEmptyMessage(
+        "None of the products in your bag are currently available. Please return to your bag."
+      );
+      return;
     }
 
-    .checkout-form input,
-    .checkout-form select,
-    .checkout-form textarea {
-      width: 100%;
-      min-height: 45px;
-      padding: 11px 12px;
-      border: 1px solid var(--border);
-      background: var(--cream);
-      color: var(--charcoal);
-      font-size: 12px;
+    // Preserve the order in which products were added.
+    products.sort((a, b) => bag.indexOf(a.id) - bag.indexOf(b.id));
+
+    // Select all available products initially.
+    selectedIds = new Set(products.map(product => product.id));
+
+    if (products.length < bag.length) {
+      const notice = document.createElement("p");
+      notice.className = "checkout-notice";
+      notice.textContent =
+        "Some items in your bag are no longer available and are not included.";
+      itemsContainer.before(notice);
     }
 
-    .checkout-form textarea {
-      min-height: 85px;
-      resize: vertical;
-    }
+    renderProducts();
+  }
 
-    .choice-card {
-      display: flex !important;
-      align-items: flex-start;
-      gap: 11px;
-      margin: 10px 0 !important;
-      padding: 14px;
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
+  function updateFulfilmentFields() {
+    const selected = document.querySelector(
+      'input[name="fulfilment"]:checked'
+    );
 
-    .choice-card input {
-      width: auto;
-      min-height: auto;
-      margin-top: 3px;
-      accent-color: var(--olive);
-    }
+    const fulfilment = selected ? selected.value : "";
+    const isDelivery = fulfilment === "delivery";
+    const isPickup = fulfilment === "pickup";
 
-    .choice-card strong {
-      display: block;
-      margin-bottom: 3px;
-      font-size: 12px;
-    }
+    deliveryFields.hidden = !isDelivery;
+    pickupFields.hidden = !isPickup;
 
-    .choice-card small {
-      display: block;
-      color: var(--muted);
-      font-size: 10px;
-      font-weight: 400;
-      line-height: 1.6;
-    }
+    deliveryCounty.required = isDelivery;
+    deliveryTown.required = isDelivery;
+    deliveryAddress.required = isDelivery;
+    pickupArea.required = isPickup;
+  }
 
-    .checkout-summary {
-      position: sticky;
-      top: 110px;
-    }
+  document
+    .querySelectorAll('input[name="fulfilment"]')
+    .forEach(option => {
+      option.addEventListener("change", updateFulfilmentFields);
+    });
 
-    .summary-product {
-      display: grid;
-      grid-template-columns: 65px 1fr auto;
-      align-items: center;
-      gap: 12px;
-      padding: 13px 0;
-      border-bottom: 1px solid var(--border);
-    }
+  if (form) {
+    form.addEventListener("submit", event => {
+      event.preventDefault();
 
-    .summary-product img {
-      width: 65px;
-      height: 75px;
-      object-fit: cover;
-    }
+      const order = updateTotals();
 
-    .summary-product h3 { font-size: 11px; }
+      if (order.itemCount === 0) {
+        feedback.textContent =
+          "Please select at least one product for your order.";
+        feedback.hidden = false;
+        return;
+      }
 
-    .summary-product p {
-      margin-top: 4px;
-      color: var(--muted);
-      font-size: 10px;
-    }
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
 
-    .summary-product strong { font-size: 11px; }
+      const fulfilment = document.querySelector(
+        'input[name="fulfilment"]:checked'
+      );
 
-    .summary-total {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 15px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-    }
+      const payment = document.querySelector(
+        'input[name="paymentMethod"]:checked'
+      );
 
-    .summary-total.final strong { font-size: 17px; }
+      const customerName = document
+        .getElementById("customerName")
+        .value.trim();
 
-    .checkout-notice {
-      margin-top: 16px;
-      color: var(--muted);
-      font-size: 10px;
-      line-height: 1.7;
-    }
+      feedback.replaceChildren();
 
-    .place-order-button {
-      width: 100%;
-      margin-top: 22px;
-    }
+      const heading = document.createElement("h3");
+      heading.textContent = "Checkout preview complete";
 
-    .checkout-feedback {
-      margin-top: 20px;
-      padding: 16px;
-      border: 1px solid var(--olive);
-      background: var(--cream);
-      font-size: 12px;
-      line-height: 1.7;
-    }
+      const message = document.createElement("p");
+      message.textContent =
+        "Thank you, " + customerName +
+        ". You selected " + order.itemCount +
+        " product(s), with an item subtotal of " +
+        formatPrice(order.subtotal) + ".";
 
-    .checkout-feedback h3 {
-      margin-bottom: 7px;
-      font-family: var(--font-heading);
-      font-size: 20px;
-    }
+      const details = document.createElement("p");
+      details.textContent =
+        "Fulfilment: " +
+        (fulfilment.value === "delivery" ? "Delivery" : "Pickup") +
+        ". Preferred payment: " +
+        (payment.value === "mpesa" ? "M-Pesa" : "Card") + ".";
 
-    .back-to-bag {
-      display: inline-block;
-      margin-top: 20px;
-      color: var(--olive);
-      font-size: 11px;
-      font-weight: 700;
-      text-decoration: underline;
-    }
+      const notice = document.createElement("p");
+      notice.textContent =
+        "This is a preview only. No order has been submitted, " +
+        "no personal details have been saved and no payment has been made. " +
+        "Your shopping bag has not been changed.";
 
-    @media (max-width: 800px) {
-      .checkout-layout { grid-template-columns: 1fr; }
-      .checkout-summary { position: static; }
-    }
+      feedback.append(heading, message, details, notice);
+      feedback.hidden = false;
 
-    @media (max-width: 500px) {
-      .checkout-form,
-      .checkout-summary { padding: 20px 16px; }
-    }
-  </style>
-</head>
+      feedback.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    });
+  }
 
-<body>
-  <div class="announcement">
-    GOOD FINDS. BETTER STORIES. WELCOME TO KIKI 012THRIFTS.
-  </div>
+  if (currentYear) {
+    currentYear.textContent = String(new Date().getFullYear());
+  }
 
-  <header class="site-header">
-    <a href="index.html" class="logo">
-      KIKI <span>012</span>
-      <small>THRIFTS</small>
-    </a>
-
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="index.html#shop">Shop</a>
-      <a href="cart.html">Shopping Bag</a>
-    </nav>
-
-    <div class="header-actions">
-      <a href="cart.html" class="bag-link">
-        Bag (<span id="bagCount">0</span>)
-      </a>
-    </div>
-  </header>
-
-  <main class="checkout-page">
-    <div class="checkout-heading">
-      <p class="eyebrow">ALMOST YOURS</p>
-      <h1>Checkout.</h1>
-      <p>Enter your details and choose how you would like to receive and pay for your order.</p>
-    </div>
-
-    <div class="checkout-layout">
-      <form class="checkout-form" id="checkoutForm">
-
-        <section class="checkout-section">
-          <h2>1. Contact information</h2>
-
-          <label for="customerName">Full name *</label>
-          <input id="customerName" name="customerName" type="text"
-            autocomplete="name" required maxlength="100"
-            placeholder="Enter your full name">
-
-          <label for="customerPhone">Phone number *</label>
-          <input id="customerPhone" name="customerPhone" type="tel"
-            autocomplete="tel" required maxlength="20"
-            placeholder="e.g. 07XXXXXXXX or 2547XXXXXXXX">
-
-          <label for="customerEmail">Email address *</label>
-          <input id="customerEmail" name="customerEmail" type="email"
-            autocomplete="email" required maxlength="150"
-            placeholder="you@example.com">
-        </section>
-
-        <section class="checkout-section">
-          <h2>2. Delivery or pickup</h2>
-
-          <label class="choice-card">
-            <input type="radio" name="fulfilment" value="delivery" required>
-            <span>
-              <strong>Delivery to my location</strong>
-              <small>Have your order delivered to your preferred address.</small>
-            </span>
-          </label>
-
-          <label class="choice-card">
-            <input type="radio" name="fulfilment" value="pickup" required>
-            <span>
-              <strong>Pickup</strong>
-              <small>Arrange to collect your order from an agreed pickup point.</small>
-            </span>
-          </label>
-
-          <div id="deliveryFields" hidden>
-            <label for="deliveryCounty">County *</label>
-            <input id="deliveryCounty" name="deliveryCounty"
-              autocomplete="address-level1" placeholder="Your county">
-
-            <label for="deliveryTown">Town or area *</label>
-            <input id="deliveryTown" name="deliveryTown"
-              autocomplete="address-level2" placeholder="Your town or area">
-
-            <label for="deliveryAddress">Estate, street and building details *</label>
-            <textarea id="deliveryAddress" name="deliveryAddress"
-              placeholder="Enter your estate, street, building and any useful directions"></textarea>
-          </div>
-
-          <div id="pickupFields" hidden>
-            <label for="pickupArea">Preferred pickup area or point *</label>
-            <input id="pickupArea" name="pickupArea"
-              placeholder="Tell us your preferred pickup area">
-            <p class="checkout-notice">
-              The pickup point and collection arrangements will be confirmed with you.
-            </p>
-          </div>
-        </section>
-
-        <section class="checkout-section">
-          <h2>3. Payment method</h2>
-
-          <label class="choice-card">
-            <input type="radio" name="paymentMethod" value="mpesa" required>
-            <span>
-              <strong>M-Pesa</strong>
-              <small>Payment by M-Pesa. Payment instructions are not connected yet.</small>
-            </span>
-          </label>
-
-          <label class="choice-card">
-            <input type="radio" name="paymentMethod" value="card" required>
-            <span>
-              <strong>Debit or credit card</strong>
-              <small>Card payments will be handled by a secure payment provider when connected.</small>
-            </span>
-          </label>
-        </section>
-
-        <button class="button place-order-button" type="submit">
-          Review my order
-        </button>
-
-        <div id="checkoutFeedback" class="checkout-feedback"
-          role="status" aria-live="polite" hidden></div>
-
-        <a class="back-to-bag" href="cart.html">← Return to shopping bag</a>
-      </form>
-
-      <aside class="checkout-summary">
-        <h2>Your order</h2>
-
-        <div id="checkoutItems"></div>
-
-        <div class="summary-total">
-          <span>Items</span>
-          <span id="checkoutItemCount">0</span>
-        </div>
-
-        <div class="summary-total">
-          <span>Subtotal</span>
-          <strong id="checkoutSubtotal">KSh 0</strong>
-        </div>
-
-        <div class="summary-total">
-          <span>Delivery fee</span>
-          <span>To be confirmed</span>
-        </div>
-
-        <div class="summary-total final">
-          <strong>Items total</strong>
-          <strong id="checkoutTotal">KSh 0</strong>
-        </div>
-
-        <p class="checkout-notice">
-          The displayed total is the item subtotal only. Any delivery
-          charge will be confirmed before an actual order is finalised.
-        </p>
-      </aside>
-    </div>
-  </main>
-
-  <footer class="footer">
-    <a href="index.html" class="logo">
-      KIKI <span>012</span>
-      <small>THRIFTS</small>
-    </a>
-    <p>THRIFT. DISCOVER. OWN YOUR STYLE.</p>
-    <p>© <span id="currentYear"></span> KIKI 012THRIFTS.</p>
-  </footer>
-</body>
-</html>
+  updateFulfilmentFields();
+  await loadProducts();
+});
