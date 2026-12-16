@@ -25,9 +25,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   let zones = [];
 
   function showMessage(text, isError = false) {
-    message.textContent = text;
-    message.style.color = isError ? "#b84b40" : "#557b38";
-  }
+  const friendlyMessages = {
+    "An active delivery zone must belong to an active dispatch centre.":
+      "This dispatch centre is inactive. Activate it before assigning an active delivery zone.",
+
+    "Deactivate or reassign this centre's active delivery zones before deactivating the centre.":
+      "This centre still has active delivery zones. Deactivate or reassign those zones first."
+  };
+
+  message.textContent = friendlyMessages[text] || text;
+  message.style.color = isError ? "#b84b40" : "#557b38";
+}
 
   function makeButton(label, action, id, className = "") {
     const button = document.createElement("button");
