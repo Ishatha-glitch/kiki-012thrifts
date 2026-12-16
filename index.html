@@ -25,23 +25,79 @@
       <small>THRIFTS</small>
     </a>
 
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
-
-    <nav id="mainNav">
-      <a href="#home">Home</a>
+    <!-- Desktop primary navigation -->
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
       <a href="#shop">Shop</a>
       <a href="#categories">Categories</a>
       <a href="#story">Our Story</a>
-      <a href="#requests">Find It For Me</a>
     </nav>
 
-    <div class="header-actions">
-      <a href="#shop">Search</a>
+    <!-- Desktop account and shopping links -->
+    <div class="desktop-actions">
+      <a href="#productSearch">Search</a>
       <a href="cart.html" class="bag-link">
-        Bag (<span id="bagCount">0</span>)
+        My Bag (<span id="bagCount">0</span>)
       </a>
+      <a href="account.html" class="account-link">My Account</a>
+
+      <button
+        type="button"
+        class="tools-toggle"
+        id="toolsToggle"
+        aria-expanded="false"
+        aria-controls="toolsMenu"
+        aria-label="Open additional tools">
+        ☰
+      </button>
+
+      <div class="tools-menu" id="toolsMenu" hidden>
+        <a href="#requests">Find It For Me</a>
+        <a href="account.html">Sign in / Sign up</a>
+        <a href="#story">About KIKI</a>
+      </div>
+    </div>
+
+    <!-- Mobile shopping link and menu button -->
+    <div class="mobile-actions">
+      <a href="cart.html" class="bag-link">
+        Bag (<span id="mobileBagCount">0</span>)
+      </a>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        id="menuToggle"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="mobileNav">
+        ☰
+      </button>
     </div>
   </header>
+
+  <!-- Mobile navigation backdrop -->
+  <div class="nav-backdrop" id="navBackdrop" hidden></div>
+
+  <!-- Mobile sliding navigation -->
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" aria-hidden="true">
+    <div class="mobile-nav-heading">
+      <span>EXPLORE KIKI 012</span>
+      <button type="button" id="closeMobileNav" aria-label="Close navigation">×</button>
+    </div>
+
+    <a href="index.html">Home</a>
+    <a href="#shop">Shop Collection</a>
+    <a href="#categories">Categories</a>
+    <a href="#story">Our Story</a>
+    <a href="#requests">Find It For Me</a>
+    <a href="cart.html">My Bag</a>
+
+    <div class="mobile-account-links">
+      <a href="account.html">Sign in / Create Account</a>
+      <a href="account.html">My Account</a>
+    </div>
+  </nav>
 
   <main>
     <section class="hero" id="home">
