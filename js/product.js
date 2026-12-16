@@ -3,309 +3,207 @@
 
 /*
   KIKI 012THRIFTS
-  Product details page
-
-  This is still a front-end preview.
-  Product information is currently stored in this JavaScript file.
-  The shopping bag is saved in the visitor's browser.
+  Database-connected product details page.
 */
 
-// ========================================
-// 1. PRODUCT INFORMATION
-// ========================================
+document.addEventListener("DOMContentLoaded", async () => {
+  const client = window.supabaseClient;
 
-const products = {
-  "1": {
-    name: "Everyday Denim Jacket",
-    category: "Outerwear",
-    categoryKey: "outerwear",
-    price: 1500,
-    size: "M",
-    condition: "Good — sample listing",
-    description:
-      "A versatile denim jacket that adds a timeless layer to casual outfits. Style it with your favourite jeans, trousers or everyday basics.",
-    image:
-      "https://images.unsplash.com/photo-1543076447-215ad9ba6923?auto=format&fit=crop&w=600&q=80"
-  },
+  const BAG_STORAGE_KEY = "kiki012_bag_v2";
 
-  "2": {
-    name: "Classic Graphic Tee",
-    category: "Tops",
-    categoryKey: "tops",
-    price: 650,
-    size: "L",
-    condition: "Good — sample listing",
-    description:
-      "A relaxed graphic T-shirt for effortless everyday styling. Pair it with denim, cargos or shorts for a casual look.",
-    image:
-      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80"
-  },
+  const elements = {
+    image: document.getElementById("detailImage"),
+    category: document.getElementById("detailCategory"),
+    name: document.getElementById("detailName"),
+    price: document.getElementById("detailPrice"),
+    condition: document.getElementById("detailCondition"),
+    description: document.getElementById("detailDescription"),
+    size: document.getElementById("detailSize"),
+    categoryName: document.getElementById("detailCategoryName"),
+    availability: document.getElementById("detailAvailability"),
+    breadcrumb: document.getElementById("breadcrumbName"),
+    addButton: document.getElementById("detailAddButton"),
+    bagCount: document.getElementById("bagCount"),
+    year: document.getElementById("currentYear"),
+    message: document.getElementById("productPageMessage"),
+    details: document.getElementById("productDetails")
+  };
 
-  "3": {
-    name: "Relaxed Cargo Trousers",
-    category: "Bottoms",
-    categoryKey: "bottoms",
-    price: 1200,
-    size: "Waist 32",
-    condition: "Good — sample listing",
-    description:
-      "Relaxed cargo-style trousers with a casual streetwear feel. A versatile piece for comfortable everyday outfits.",
-    image:
-      "https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=600&q=80"
-  },
+  const productId = new URLSearchParams(window.location.search).get("id");
 
-  "4": {
-    name: "Streetwear Hoodie",
-    category: "Tops",
-    categoryKey: "tops",
-    price: 950,
-    size: "M",
-    condition: "Good — sample listing",
-    description:
-      "A comfortable hoodie for relaxed streetwear styling. Wear it on its own or layer it with your favourite jacket.",
-    image:
-      "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80"
+  let selectedProduct = null;
+
+  function loadBag() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
+      );
+
+      return Array.isArray(saved) ? saved : [];
+    } catch (error) {
+      console.warn("Could not read shopping bag:", error);
+      return [];
+    }
   }
-};
 
-// ========================================
-// 2. CONNECT JAVASCRIPT TO HTML
-// ========================================
+  function saveBag(bag) {
+    localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bag));
+  }
 
-const detailImage = document.getElementById("detailImage");
-const detailCategory = document.getElementById("detailCategory");
-const detailName = document.getElementById("detailName");
-const detailPrice = document.getElementById("detailPrice");
-const detailCondition = document.getElementById("detailCondition");
-const detailDescription = document.getElementById("detailDescription");
-const detailSize = document.getElementById("detailSize");
-const detailCategoryName = document.getElementById("detailCategoryName");
-const detailAvailability = document.getElementById("detailAvailability");
-const breadcrumbName = document.getElementById("breadcrumbName");
+  function updateBagCount() {
+    if (elements.bagCount) {
+      elements.bagCount.textContent = String(loadBag().length);
+    }
+  }
 
-const detailAddButton = document.getElementById("detailAddButton");
-const bagCount = document.getElementById("bagCount");
-const currentYear = document.getElementById("currentYear");
+  function formatPrice(amount) {
+    return "KSh " + Number(amount).toLocaleString("en-KE");
+  }
 
-// ========================================
-// 3. READ THE PRODUCT ID FROM THE URL
-// ========================================
+  function showError(message) {
+    elements.name.textContent = "Product unavailable";
 
-// Example: product.html?id=1
-
-const urlParameters = new URLSearchParams(window.location.search);
-
-const productId = urlParameters.get("id");
-
-// Find the product using the ID from the URL.
-const selectedProduct = products[productId];
-
-// ========================================
-// 4. SHOPPING BAG STORAGE
-// ========================================
-
-const BAG_STORAGE_KEY = "kiki012_demo_bag_v1";
-
-// Read the shopping bag saved in the browser.
-function loadBag() {
-
-  try {
-
-    const savedBag = localStorage.getItem(BAG_STORAGE_KEY);
-
-    if (!savedBag) {
-      return {};
+    if (elements.message) {
+      elements.message.textContent = message;
     }
 
-    const parsedBag = JSON.parse(savedBag);
-
-    if (
-      parsedBag === null ||
-      typeof parsedBag !== "object" ||
-      Array.isArray(parsedBag)
-    ) {
-      return {};
+    if (elements.addButton) {
+      elements.addButton.textContent = "Unavailable";
+      elements.addButton.disabled = true;
     }
 
-    return parsedBag;
-
-  } catch (error) {
-
-    console.warn("Could not load the shopping bag.", error);
-
-    return {};
-
-  }
-
-}
-
-// Load the existing shopping bag.
-let bagItems = loadBag();
-
-// Save changes to the browser.
-function saveBag() {
-
-  try {
-
-    localStorage.setItem(
-      BAG_STORAGE_KEY,
-      JSON.stringify(bagItems)
-    );
-
-  } catch (error) {
-
-    console.warn("Could not save the shopping bag.", error);
-
-  }
-
-}
-
-// Update the shopping bag number in the header.
-function updateBagCount() {
-
-  if (bagCount) {
-
-    const totalItems = Object.keys(bagItems).length;
-
-    bagCount.textContent = String(totalItems);
-
-  }
-
-}
-
-// ========================================
-// 5. DISPLAY THE SELECTED PRODUCT
-// ========================================
-
-function displayProduct(product) {
-
-  if (!product) {
-
-    detailName.textContent = "Product not found";
-
-    detailCategory.textContent = "KIKI 012THRIFTS";
-
-    detailDescription.textContent =
-      "We could not find this product. Please return to the shop and select another item.";
-
-    detailAvailability.textContent = "Unavailable";
-
-    if (detailAddButton) {
-      detailAddButton.disabled = true;
-      detailAddButton.textContent = "Product unavailable";
+    if (elements.image) {
+      elements.image.hidden = true;
     }
 
-    if (detailImage) {
-      detailImage.hidden = true;
+    if (elements.availability) {
+      elements.availability.textContent = "Unavailable";
     }
-
-    return;
-
   }
 
-  // Display the product image.
-  detailImage.src = product.image;
-  detailImage.alt = product.name;
+  function updateAddButton() {
+    const bag = loadBag();
+    const alreadyAdded = bag.includes(selectedProduct.id);
 
-  // Display the product information.
-  detailCategory.textContent = product.category.toUpperCase();
+    if (alreadyAdded) {
+      elements.addButton.textContent = "In your bag ✓";
+      elements.addButton.disabled = true;
+      elements.availability.textContent = "In your bag";
+    } else {
+      elements.addButton.textContent = "Add to bag";
+      elements.addButton.disabled = false;
 
-  detailName.textContent = product.name;
+      const quantity = Number(selectedProduct.quantity_available);
 
-  detailPrice.textContent =
-    "KSh " + product.price.toLocaleString("en-KE");
-
-  detailCondition.textContent =
-    "Condition: " + product.condition;
-
-  detailDescription.textContent = product.description;
-
-  detailSize.textContent = product.size;
-
-  detailCategoryName.textContent = product.category;
-
-  breadcrumbName.textContent = product.name;
-
-  // Check whether this product is already in the bag.
-  const alreadyAdded =
-    Object.prototype.hasOwnProperty.call(bagItems, productId);
-
-  if (alreadyAdded) {
-
-    detailAvailability.textContent = "In your bag";
-
-    detailAddButton.textContent = "In your bag ✓";
-
-    detailAddButton.disabled = true;
-
-  } else {
-
-    detailAvailability.textContent = "Available";
-
-    detailAddButton.textContent = "Add to bag";
-
-    detailAddButton.disabled = false;
-
+      elements.availability.textContent =
+        quantity === 1 ? "Last one available" : quantity + " available";
+    }
   }
 
-}
+  function displayProduct(product) {
+    const { data: imageData } = client.storage
+      .from("product-images")
+      .getPublicUrl(product.image_path || "");
 
-// ========================================
-// 6. ADD THE PRODUCT TO THE BAG
-// ========================================
+    const imageUrl = product.image_path
+      ? imageData.publicUrl
+      : "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
 
-if (detailAddButton) {
+    elements.image.src = imageUrl;
+    elements.image.alt = product.name;
 
-  detailAddButton.addEventListener("click", function () {
+    elements.image.onerror = () => {
+      elements.image.src =
+        "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
+    };
 
-    // Stop if the product does not exist.
-    if (!selectedProduct) {
+    elements.category.textContent =
+      String(product.category || "Fashion").toUpperCase();
+
+    elements.name.textContent = product.name;
+    elements.price.textContent = formatPrice(product.selling_price);
+
+    elements.condition.textContent =
+      "Condition: " + (product.item_condition || "Not specified");
+
+    elements.description.textContent =
+      product.description || "No description has been added yet.";
+
+    elements.size.textContent = product.size || "Not specified";
+
+    elements.categoryName.textContent =
+      product.category || "Fashion";
+
+    elements.breadcrumb.textContent = product.name;
+
+    document.title = product.name + " | KIKI 012THRIFTS";
+
+    updateAddButton();
+  }
+
+  async function loadProduct() {
+    if (!client) {
+      showError("The shop could not connect. Please refresh the page.");
       return;
     }
 
-    // Prevent adding the same one-off item twice.
-    if (
-      Object.prototype.hasOwnProperty.call(bagItems, productId)
-    ) {
-      detailAddButton.textContent = "In your bag ✓";
-      detailAddButton.disabled = true;
+    if (!productId) {
+      showError("No product was selected. Please return to the shop.");
       return;
     }
 
-    // Add this product to the existing shopping bag.
-    bagItems[productId] = true;
+    const { data, error } = await client
+      .from("products")
+      .select(
+        "id, name, description, category, size, item_condition, selling_price, quantity_available, image_path, status"
+      )
+      .eq("id", productId)
+      .eq("status", "published")
+      .gt("quantity_available", 0)
+      .maybeSingle();
 
-    // Save the updated bag.
-    saveBag();
+    if (error) {
+      console.error("Product loading error:", error);
+      showError("We couldn't load this product. Please try again.");
+      return;
+    }
 
-    // Refresh the bag number.
-    updateBagCount();
+    if (!data) {
+      showError("This product is no longer available.");
+      return;
+    }
 
-    // Update the button and availability.
-    detailAddButton.textContent = "Added to bag ✓";
+    selectedProduct = data;
+    displayProduct(data);
+  }
 
-    detailAddButton.disabled = true;
+  elements.addButton.addEventListener("click", () => {
+    if (!selectedProduct) return;
 
-    detailAvailability.textContent = "In your bag";
+    const bag = loadBag();
 
+    if (bag.includes(selectedProduct.id)) {
+      updateAddButton();
+      return;
+    }
+
+    bag.push(selectedProduct.id);
+
+    try {
+      saveBag(bag);
+      updateBagCount();
+      updateAddButton();
+      elements.addButton.textContent = "Added to bag ✓";
+    } catch (error) {
+      console.error("Could not save shopping bag:", error);
+      alert("We couldn't update your bag. Please try again.");
+    }
   });
 
-}
+  if (elements.year) {
+    elements.year.textContent = String(new Date().getFullYear());
+  }
 
-// ========================================
-// 7. AUTOMATIC COPYRIGHT YEAR
-// ========================================
-
-if (currentYear) {
-
-  currentYear.textContent = String(new Date().getFullYear());
-
-}
-
-// ========================================
-// 8. START THE PRODUCT PAGE
-// ========================================
-
-displayProduct(selectedProduct);
-
-updateBagCount();
+  updateBagCount();
+  await loadProduct();
+});
