@@ -2,11 +2,13 @@
 "use strict";
 
 /* KIKI 012THRIFTS — Customer Accounts
-   Customer authentication, profile management and navigation.
+   Customer authentication, profile management,
+   navigation and local-to-Supabase bag migration.
 */
 
 document.addEventListener("DOMContentLoaded", async () => {
   const client = window.supabaseClient;
+  const BAG_STORAGE_KEY = "kiki012_bag_v2";
 
   // Account elements
   const signInForm = document.getElementById("signInForm");
@@ -29,6 +31,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const mainNavigation = document.getElementById("mainNavigation");
 
   const year = document.getElementById("currentYear");
+
   if (year) {
     year.textContent = new Date().getFullYear();
   }
@@ -37,6 +40,72 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (accountMessage) {
       accountMessage.textContent = message;
     }
+  }
+
+  // Read the existing browser bag without deleting anything.
+  function loadLocalBag() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
+      );
+
+      return Array.isArray(saved) ? [...new Set(
+        saved.filter(id => typeof id === "string")
+      )] : [];
+    } catch (error) {
+      console.error("Could not read the local bag:", error);
+      return [];
+    }
+  }
+
+  // Copy available local bag items into the signed-in customer's account.
+  async function migrateLocalBag(user) {
+    const localBag = loadLocalBag();
+
+    if (!localBag.length) {
+      return 0;
+    }
+
+    const { data: products, error: productError } = await client
+      .from("products")
+      .select("id")
+      .in("id", localBag)
+      .eq("status", "published")
+      .gt("quantity_available", 0);
+
+    if (productError) {
+      throw productError;
+    }
+
+    const availableIds = (products || []).map(product => product.id);
+
+    if (!availableIds.length) {
+      return 0;
+    }
+
+    const bagRows = availableIds.map(productId => ({
+      user_id: user.id,
+      product_id: productId,
+      quantity: 1
+    }));
+
+    const { error: bagError } = await client
+      .from("customer_bag")
+      .upsert(bagRows, {
+        onConflict: "user_id,product_id",
+        ignoreDuplicates: true
+      });
+
+    if (bagError) {
+      throw bagError;
+    }
+
+    console.log(
+      "Local bag migration completed. Available items checked:",
+      availableIds.length
+    );
+
+    return availableIds.length;
   }
 
   // Mobile navigation menu
@@ -53,7 +122,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       menuToggle.textContent = isOpen ? "×" : "☰";
     });
 
-    mainNavigation.querySelectorAll("a").forEach((link) => {
+    mainNavigation.querySelectorAll("a").forEach(link => {
       link.addEventListener("click", () => {
         mainNavigation.classList.remove("open");
         menuToggle.setAttribute("aria-expanded", "false");
@@ -75,7 +144,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (headerMyAccount) {
     headerMyAccount.href = "account.html#accountPage";
 
-    headerMyAccount.addEventListener("click", (event) => {
+    headerMyAccount.addEventListener("click", event => {
       event.preventDefault();
 
       const accountPage = document.getElementById("accountPage");
@@ -87,33 +156,40 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   if (!client) {
-    showMessage("The account service could not be loaded. Please refresh the page.");
+    showMessage(
+      "The account service could not be loaded. Please refresh the page."
+    );
     return;
   }
 
   // Show the correct account screen and header controls.
   function setAccountView(user) {
     if (user) {
-      accountForms.hidden = true;
-      signedInPanel.hidden = false;
+      if (accountForms) accountForms.hidden = true;
+      if (signedInPanel) signedInPanel.hidden = false;
 
-      headerSignIn.hidden = true;
-      headerSignUp.hidden = true;
-      headerMyAccount.hidden = false;
-      headerSignOut.hidden = false;
+      if (headerSignIn) headerSignIn.hidden = true;
+      if (headerSignUp) headerSignUp.hidden = true;
+      if (headerMyAccount) headerMyAccount.hidden = false;
+      if (headerSignOut) headerSignOut.hidden = false;
 
       const name = user.user_metadata?.full_name || "Customer";
 
-      accountWelcome.textContent = `Hello, ${name}!`;
-      accountEmail.textContent = user.email || "";
-    } else {
-      accountForms.hidden = false;
-      signedInPanel.hidden = true;
+      if (accountWelcome) {
+        accountWelcome.textContent = `Hello, ${name}!`;
+      }
 
-      headerSignIn.hidden = false;
-      headerSignUp.hidden = false;
-      headerMyAccount.hidden = true;
-      headerSignOut.hidden = true;
+      if (accountEmail) {
+        accountEmail.textContent = user.email || "";
+      }
+    } else {
+      if (accountForms) accountForms.hidden = false;
+      if (signedInPanel) signedInPanel.hidden = true;
+
+      if (headerSignIn) headerSignIn.hidden = false;
+      if (headerSignUp) headerSignUp.hidden = false;
+      if (headerMyAccount) headerMyAccount.hidden = true;
+      if (headerSignOut) headerSignOut.hidden = true;
     }
   }
 
@@ -144,7 +220,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Sign out from either of the two sign-out buttons.
+  // Sign out from either sign-out button.
   async function signOutCustomer() {
     showMessage("Signing out...");
 
@@ -182,88 +258,121 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (existingUser) {
     try {
       await saveCustomerProfile(existingUser);
+      const migratedCount = await migrateLocalBag(existingUser);
+
+      if (migratedCount > 0) {
+        showMessage(
+          "Your account is ready. Your available bag items have been saved."
+        );
+      }
     } catch (error) {
-      showMessage("You're signed in, but we couldn't update your profile. Please try again.");
+      console.error("Account setup or bag migration error:", error);
+      showMessage(
+        "You're signed in, but we couldn't finish saving your bag. Please try again."
+      );
     }
   }
 
   // Create a customer account.
-  signUpForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showMessage("Creating your account...");
+  if (signUpForm) {
+    signUpForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      showMessage("Creating your account...");
 
-    const fullName = document.getElementById("signUpName").value.trim();
-    const phone = document.getElementById("signUpPhone").value.trim();
-    const email = document.getElementById("signUpEmail").value.trim();
-    const password = document.getElementById("signUpPassword").value;
+      const fullName =
+        document.getElementById("signUpName").value.trim();
+      const phone =
+        document.getElementById("signUpPhone").value.trim();
+      const email =
+        document.getElementById("signUpEmail").value.trim();
+      const password =
+        document.getElementById("signUpPassword").value;
 
-    const { data, error } = await client.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          phone: phone
-        },
-        emailRedirectTo:
-          "https://ishatha-glitch.github.io/kiki-012thrifts/account.html"
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            phone: phone
+          },
+          emailRedirectTo:
+            "https://ishatha-glitch.github.io/kiki-012thrifts/account.html"
+        }
+      });
+
+      if (error) {
+        showMessage(error.message);
+        return;
       }
+
+      if (data.session?.user) {
+        try {
+          await saveCustomerProfile(data.session.user, fullName);
+          setAccountView(data.session.user);
+
+          await migrateLocalBag(data.session.user);
+
+          showMessage(
+            "Your account has been created and your available bag items have been saved!"
+          );
+        } catch (setupError) {
+          console.error("Account setup error:", setupError);
+          showMessage(
+            "Your account was created, but some information could not be saved. Please try again."
+          );
+        }
+      } else {
+        showMessage(
+          "Account created! Please check your email and confirm your address. Then return here and sign in."
+        );
+      }
+
+      signUpForm.reset();
     });
-
-    if (error) {
-      showMessage(error.message);
-      return;
-    }
-
-    if (data.session?.user) {
-      try {
-        await saveCustomerProfile(data.session.user, fullName);
-        setAccountView(data.session.user);
-        showMessage("Your account has been created successfully!");
-      } catch (profileError) {
-        showMessage("Your account was created, but your profile could not be saved. Please sign in again.");
-      }
-    } else {
-      showMessage(
-        "Account created! Please check your email and confirm your address. Then return here and sign in."
-      );
-    }
-
-    signUpForm.reset();
-  });
+  }
 
   // Sign in an existing customer.
-  signInForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showMessage("Signing you in...");
+  if (signInForm) {
+    signInForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      showMessage("Signing you in...");
 
-    const email = document.getElementById("signInEmail").value.trim();
-    const password = document.getElementById("signInPassword").value;
+      const email =
+        document.getElementById("signInEmail").value.trim();
+      const password =
+        document.getElementById("signInPassword").value;
 
-    const { data, error } = await client.auth.signInWithPassword({
-      email,
-      password
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        showMessage(error.message);
+        return;
+      }
+
+      try {
+        await saveCustomerProfile(data.user);
+        setAccountView(data.user);
+
+        await migrateLocalBag(data.user);
+
+        showMessage(
+          "Welcome back! You're signed in and your available bag items have been saved."
+        );
+
+        signInForm.reset();
+      } catch (setupError) {
+        console.error("Sign-in setup error:", setupError);
+        setAccountView(data.user);
+        showMessage(
+          "You're signed in, but we couldn't finish saving your bag. Please try again."
+        );
+      }
     });
-
-    if (error) {
-      showMessage(error.message);
-      return;
-    }
-
-    try {
-      await saveCustomerProfile(data.user);
-      setAccountView(data.user);
-      showMessage("Welcome back! You're signed in.");
-      signInForm.reset();
-    } catch (profileError) {
-      showMessage("You're signed in, but your profile could not be saved. Please contact us.");
-    }
-  });
-
-  // Keep the page synchronized with authentication changes.
-  client.auth.onAuthStateChange((event, session) => {
-    setAccountView(session?.user || null);
-  });
+  }
 
   console.log("KIKI customer account page loaded.");
 });
