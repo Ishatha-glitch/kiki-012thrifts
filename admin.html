@@ -452,6 +452,99 @@
         </div>
 
       </section>
+      
+<!-- DELIVERY MANAGEMENT -->
+<section class="admin-section" id="deliveryManagement">
+
+  <div class="section-intro">
+    <div>
+      <h2>Delivery management</h2>
+      <p>Manage dispatch centres, delivery areas and customer delivery fees.</p>
+    </div>
+    <span class="period-label">Delivery settings</span>
+  </div>
+
+  <div class="admin-panel">
+    <div class="panel-heading">
+      <h3>Dispatch centres</h3>
+      <span>Manage dispatch locations</span>
+    </div>
+
+    <div id="dispatchCentresList" class="delivery-management-list">
+      <div class="empty-state">
+        <h3>Loading dispatch centres</h3>
+        <p>Your active dispatch locations will appear here.</p>
+      </div>
+    </div>
+
+    <div class="delivery-form-area">
+      <h3>Add a dispatch centre</h3>
+
+      <form id="dispatchCentreForm" class="delivery-form">
+        <label>
+          Centre name
+          <input type="text" name="name" required placeholder="e.g. KIKI Westlands Centre">
+        </label>
+
+        <label>
+          Area
+          <input type="text" name="area" required placeholder="e.g. Westlands">
+        </label>
+
+        <button type="submit">Add dispatch centre</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="admin-panel">
+    <div class="panel-heading">
+      <h3>Delivery zones and fees</h3>
+      <span>Customer delivery charges</span>
+    </div>
+
+    <div id="deliveryZonesList" class="delivery-management-list">
+      <div class="empty-state">
+        <h3>Loading delivery zones</h3>
+        <p>Your delivery areas and fees will appear here.</p>
+      </div>
+    </div>
+
+    <div class="delivery-form-area">
+      <h3>Add a delivery zone</h3>
+
+      <form id="deliveryZoneForm" class="delivery-form">
+
+        <label>
+          Zone name
+          <input type="text" name="name" required placeholder="e.g. Northern Nairobi">
+        </label>
+
+        <label>
+          Areas covered
+          <textarea name="areas" required placeholder="Separate areas with commas"></textarea>
+        </label>
+
+        <label>
+          Delivery fee (KES)
+          <input type="number" name="delivery_fee" min="0" step="1" required>
+        </label>
+
+        <label>
+          Dispatch centre
+          <select name="dispatch_centre_id" id="deliveryCentreSelect" required>
+            <option value="">Loading centres...</option>
+          </select>
+        </label>
+
+        <button type="submit">Add delivery zone</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="deliveryManagementMessage" role="status" aria-live="polite"></div>
+
+</section>
+
 
       <!-- WEBSITE TRAFFIC -->
       <section class="admin-section" id="traffic">
