@@ -175,7 +175,19 @@ textarea:focus-visible {
 .desktop-actions > a:hover {
   color: var(--olive);
 }
+.desktop-actions .signup-link {
+  padding: 10px 17px;
+  background: var(--charcoal);
+  color: var(--white);
+  border: 1px solid var(--charcoal);
+  transition: background 0.2s ease;
+}
 
+.desktop-actions .signup-link:hover {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: var(--white);
+}
 .bag-link {
   padding: 9px 12px;
   border: 1px solid var(--charcoal);
