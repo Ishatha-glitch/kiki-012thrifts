@@ -26,18 +26,43 @@
       <small>THRIFTS</small>
     </a>
 
-    <nav>
+    <nav id="mainNavigation">
       <a href="index.html">Home</a>
       <a href="index.html#shop">Shop</a>
       <a href="cart.html">My Bag</a>
     </nav>
 
     <div class="header-actions">
-      <a href="account.html">My Account</a>
+      <a href="#accountForms" id="headerSignIn">Sign in</a>
+      <a href="#accountForms" id="headerSignUp" class="button">Sign up</a>
+
+      <a href="#signedInPanel" id="headerMyAccount" hidden>
+        My Account
+      </a>
+
+      <button
+        type="button"
+        id="headerSignOut"
+        hidden
+      >
+        Sign out
+      </button>
     </div>
+
+    <button
+      type="button"
+      class="menu-toggle"
+      id="menuToggle"
+      aria-label="Open navigation menu"
+      aria-expanded="false"
+      aria-controls="mainNavigation"
+    >
+      ☰
+    </button>
   </header>
 
-  <main class="section" style="max-width: 620px; margin: 50px auto;">
+  <main class="section" style="max-width: 620px; margin: 50px auto;" id="accountPage">
+
     <div class="section-heading">
       <p class="eyebrow">WELCOME TO KIKI 012THRIFTS</p>
       <h1>Your style. <em>Your account.</em></h1>
@@ -52,20 +77,10 @@
         <h2>Sign in</h2>
 
         <label for="signInEmail">Email address</label>
-        <input
-          type="email"
-          id="signInEmail"
-          autocomplete="email"
-          required
-        >
+        <input type="email" id="signInEmail" autocomplete="email" required>
 
         <label for="signInPassword">Password</label>
-        <input
-          type="password"
-          id="signInPassword"
-          autocomplete="current-password"
-          required
-        >
+        <input type="password" id="signInPassword" autocomplete="current-password" required>
 
         <button class="button" type="submit">Sign in →</button>
       </form>
@@ -76,52 +91,35 @@
         <h2>Create an account</h2>
 
         <label for="signUpName">Full name</label>
-        <input
-          type="text"
-          id="signUpName"
-          autocomplete="name"
-          required
-        >
+        <input type="text" id="signUpName" autocomplete="name" required>
 
         <label for="signUpPhone">Phone number</label>
-        <input
-          type="tel"
-          id="signUpPhone"
-          autocomplete="tel"
-          placeholder="e.g. 07XXXXXXXX"
-        >
+        <input type="tel" id="signUpPhone" autocomplete="tel" placeholder="e.g. 07XXXXXXXX">
 
         <label for="signUpEmail">Email address</label>
-        <input
-          type="email"
-          id="signUpEmail"
-          autocomplete="email"
-          required
-        >
+        <input type="email" id="signUpEmail" autocomplete="email" required>
 
         <label for="signUpPassword">Create a password</label>
-        <input
-          type="password"
-          id="signUpPassword"
-          autocomplete="new-password"
-          minlength="8"
-          required
-        >
+        <input type="password" id="signUpPassword" autocomplete="new-password" minlength="8" required>
 
         <button class="button" type="submit">Create my account →</button>
       </form>
     </section>
 
     <section id="signedInPanel" hidden>
+      <p class="eyebrow">YOUR KIKI ACCOUNT</p>
       <h2>You're signed in!</h2>
+
       <p id="accountWelcome"></p>
       <p id="accountEmail"></p>
 
-      <a href="cart.html" class="button">View my bag →</a>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:25px;">
+        <a href="cart.html" class="button">View my bag →</a>
 
-      <button class="button" id="signOutButton" type="button">
-        Sign out
-      </button>
+        <button class="button" id="signOutButton" type="button">
+          Sign out
+        </button>
+      </div>
     </section>
 
     <p id="accountMessage" class="preview-notice" role="status" aria-live="polite"></p>
