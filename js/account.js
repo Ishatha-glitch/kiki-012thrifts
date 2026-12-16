@@ -2,12 +2,13 @@
 "use strict";
 
 /* KIKI 012THRIFTS — Customer Accounts
-   Customer authentication and profile management.
+   Customer authentication, profile management and navigation.
 */
 
 document.addEventListener("DOMContentLoaded", async () => {
   const client = window.supabaseClient;
 
+  // Account elements
   const signInForm = document.getElementById("signInForm");
   const signUpForm = document.getElementById("signUpForm");
   const accountForms = document.getElementById("accountForms");
@@ -15,34 +16,108 @@ document.addEventListener("DOMContentLoaded", async () => {
   const accountWelcome = document.getElementById("accountWelcome");
   const accountEmail = document.getElementById("accountEmail");
   const accountMessage = document.getElementById("accountMessage");
+
+  // Header elements
+  const headerSignIn = document.getElementById("headerSignIn");
+  const headerSignUp = document.getElementById("headerSignUp");
+  const headerMyAccount = document.getElementById("headerMyAccount");
+  const headerSignOut = document.getElementById("headerSignOut");
+
+  // Buttons and navigation
   const signOutButton = document.getElementById("signOutButton");
+  const menuToggle = document.getElementById("menuToggle");
+  const mainNavigation = document.getElementById("mainNavigation");
 
   const year = document.getElementById("currentYear");
-  if (year) year.textContent = new Date().getFullYear();
+  if (year) {
+    year.textContent = new Date().getFullYear();
+  }
+
+  function showMessage(message) {
+    if (accountMessage) {
+      accountMessage.textContent = message;
+    }
+  }
+
+  // Mobile navigation menu
+  if (menuToggle && mainNavigation) {
+    menuToggle.addEventListener("click", () => {
+      const isOpen = mainNavigation.classList.toggle("open");
+
+      menuToggle.setAttribute("aria-expanded", String(isOpen));
+      menuToggle.setAttribute(
+        "aria-label",
+        isOpen ? "Close navigation menu" : "Open navigation menu"
+      );
+
+      menuToggle.textContent = isOpen ? "×" : "☰";
+    });
+
+    mainNavigation.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        mainNavigation.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation menu");
+        menuToggle.textContent = "☰";
+      });
+    });
+  }
+
+  // Header account links
+  if (headerSignIn) {
+    headerSignIn.href = "account.html#signInForm";
+  }
+
+  if (headerSignUp) {
+    headerSignUp.href = "account.html#signUpForm";
+  }
+
+  if (headerMyAccount) {
+    headerMyAccount.href = "account.html#accountPage";
+
+    headerMyAccount.addEventListener("click", (event) => {
+      event.preventDefault();
+
+      const accountPage = document.getElementById("accountPage");
+
+      if (accountPage) {
+        accountPage.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  }
 
   if (!client) {
     showMessage("The account service could not be loaded. Please refresh the page.");
     return;
   }
 
-  function showMessage(message) {
-    accountMessage.textContent = message;
-  }
-
+  // Show the correct account screen and header controls.
   function setAccountView(user) {
     if (user) {
       accountForms.hidden = true;
       signedInPanel.hidden = false;
 
-      const name = user.user_metadata?.full_name || "Welcome";
+      headerSignIn.hidden = true;
+      headerSignUp.hidden = true;
+      headerMyAccount.hidden = false;
+      headerSignOut.hidden = false;
+
+      const name = user.user_metadata?.full_name || "Customer";
+
       accountWelcome.textContent = `Hello, ${name}!`;
       accountEmail.textContent = user.email || "";
     } else {
       accountForms.hidden = false;
       signedInPanel.hidden = true;
+
+      headerSignIn.hidden = false;
+      headerSignUp.hidden = false;
+      headerMyAccount.hidden = true;
+      headerSignOut.hidden = true;
     }
   }
 
+  // Save customer details in the customer profile table.
   async function saveCustomerProfile(user, fallbackName = "") {
     const fullName =
       user.user_metadata?.full_name ||
@@ -69,7 +144,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Check for an existing login.
+  // Sign out from either of the two sign-out buttons.
+  async function signOutCustomer() {
+    showMessage("Signing out...");
+
+    const { error } = await client.auth.signOut();
+
+    if (error) {
+      showMessage(error.message);
+      return;
+    }
+
+    setAccountView(null);
+    showMessage("You have signed out successfully.");
+  }
+
+  if (signOutButton) {
+    signOutButton.addEventListener("click", signOutCustomer);
+  }
+
+  if (headerSignOut) {
+    headerSignOut.addEventListener("click", signOutCustomer);
+  }
+
+  // Check whether a customer is already signed in.
   const { data: sessionData, error: sessionError } =
     await client.auth.getSession();
 
@@ -78,11 +176,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  if (sessionData.session?.user) {
-    setAccountView(sessionData.session.user);
+  const existingUser = sessionData.session?.user || null;
+  setAccountView(existingUser);
 
+  if (existingUser) {
     try {
-      await saveCustomerProfile(sessionData.session.user);
+      await saveCustomerProfile(existingUser);
     } catch (error) {
       showMessage("You're signed in, but we couldn't update your profile. Please try again.");
     }
@@ -106,7 +205,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           full_name: fullName,
           phone: phone
         },
-        emailRedirectTo: "https://ishatha-glitch.github.io/kiki-012thrifts/account.html"
+        emailRedirectTo:
+          "https://ishatha-glitch.github.io/kiki-012thrifts/account.html"
       }
     });
 
@@ -160,22 +260,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Sign out.
-  signOutButton.addEventListener("click", async () => {
-    showMessage("Signing out...");
-
-    const { error } = await client.auth.signOut();
-
-    if (error) {
-      showMessage(error.message);
-      return;
-    }
-
-    setAccountView(null);
-    showMessage("You have signed out successfully.");
-  });
-
-  // Keep the page in sync with authentication changes.
+  // Keep the page synchronized with authentication changes.
   client.auth.onAuthStateChange((event, session) => {
     setAccountView(session?.user || null);
   });
