@@ -3,32 +3,51 @@
 
 /*
   KIKI 012THRIFTS
-  Customer storefront — Supabase product catalogue.
+  Customer storefront — responsive navigation and Supabase catalogue.
 */
 
 document.addEventListener("DOMContentLoaded", () => {
   const supabaseClient = window.supabaseClient;
 
+  // PRODUCT ELEMENTS
   const productGrid = document.getElementById("productGrid");
   const shopMessage = document.getElementById("shopMessage");
   const searchInput = document.getElementById("productSearch");
   const categoryFilter = document.getElementById("categoryFilter");
-  const bagCount = document.getElementById("bagCount");
   const currentYear = document.getElementById("currentYear");
+
+  // BAG COUNTS
+  const bagCounts = [
+    document.getElementById("bagCount"),
+    document.getElementById("mobileBagCount")
+  ].filter(Boolean);
+
+  // DESKTOP NAVIGATION
+  const toolsToggle = document.getElementById("toolsToggle");
+  const toolsMenu = document.getElementById("toolsMenu");
+
+  // MOBILE NAVIGATION
   const menuToggle = document.getElementById("menuToggle");
-  const mainNav = document.getElementById("mainNav");
+  const mobileNav = document.getElementById("mobileNav");
+  const closeMobileNav = document.getElementById("closeMobileNav");
+  const navBackdrop = document.getElementById("navBackdrop");
 
   const BAG_STORAGE_KEY = "kiki012_bag_v2";
 
   let products = [];
 
+  // PRICE FORMATTING
   function formatPrice(amount) {
     return "KSh " + Number(amount).toLocaleString("en-KE");
   }
 
+  // BAG MANAGEMENT
   function loadBag() {
     try {
-      const saved = JSON.parse(localStorage.getItem(BAG_STORAGE_KEY) || "[]");
+      const saved = JSON.parse(
+        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
+      );
+
       return Array.isArray(saved) ? saved : [];
     } catch {
       return [];
@@ -36,11 +55,127 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateBagCount() {
-    if (bagCount) {
-      bagCount.textContent = String(loadBag().length);
-    }
+    const count = String(loadBag().length);
+
+    bagCounts.forEach(element => {
+      element.textContent = count;
+    });
   }
 
+  // DESKTOP TOOLS MENU
+  function openToolsMenu() {
+    if (!toolsMenu || !toolsToggle) return;
+
+    toolsMenu.hidden = false;
+    toolsToggle.setAttribute("aria-expanded", "true");
+  }
+
+  function closeToolsMenu() {
+    if (!toolsMenu || !toolsToggle) return;
+
+    toolsMenu.hidden = true;
+    toolsToggle.setAttribute("aria-expanded", "false");
+  }
+
+  if (toolsToggle && toolsMenu) {
+    toolsToggle.addEventListener("click", event => {
+      event.stopPropagation();
+
+      if (toolsMenu.hidden) {
+        openToolsMenu();
+      } else {
+        closeToolsMenu();
+      }
+    });
+
+    toolsMenu.addEventListener("click", event => {
+      if (event.target.closest("a")) {
+        closeToolsMenu();
+      }
+    });
+
+    document.addEventListener("click", event => {
+      if (
+        !toolsMenu.contains(event.target) &&
+        !toolsToggle.contains(event.target)
+      ) {
+        closeToolsMenu();
+      }
+    });
+  }
+
+  // MOBILE SLIDING MENU
+  function openMobileMenu() {
+    if (!mobileNav || !menuToggle || !navBackdrop) return;
+
+    mobileNav.classList.add("open");
+    navBackdrop.hidden = false;
+
+    requestAnimationFrame(() => {
+      navBackdrop.classList.add("visible");
+    });
+
+    mobileNav.setAttribute("aria-hidden", "false");
+    menuToggle.setAttribute("aria-expanded", "true");
+    menuToggle.setAttribute("aria-label", "Close navigation menu");
+
+    document.body.classList.add("nav-locked");
+  }
+
+  function closeMobileMenu() {
+    if (!mobileNav || !menuToggle || !navBackdrop) return;
+
+    mobileNav.classList.remove("open");
+    navBackdrop.classList.remove("visible");
+
+    mobileNav.setAttribute("aria-hidden", "true");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation menu");
+
+    document.body.classList.remove("nav-locked");
+
+    window.setTimeout(() => {
+      if (!mobileNav.classList.contains("open")) {
+        navBackdrop.hidden = true;
+      }
+    }, 300);
+  }
+
+  if (menuToggle) {
+    menuToggle.addEventListener("click", () => {
+      if (mobileNav?.classList.contains("open")) {
+        closeMobileMenu();
+      } else {
+        openMobileMenu();
+      }
+    });
+  }
+
+  if (closeMobileNav) {
+    closeMobileNav.addEventListener("click", closeMobileMenu);
+  }
+
+  if (navBackdrop) {
+    navBackdrop.addEventListener("click", closeMobileMenu);
+  }
+
+  if (mobileNav) {
+    mobileNav.addEventListener("click", event => {
+      if (event.target.closest("a")) {
+        closeMobileMenu();
+      }
+    });
+  }
+
+  // CLOSE MENUS WITH ESCAPE
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      closeMobileMenu();
+      closeToolsMenu();
+    }
+  });
+
+  // PRODUCT IMAGES
   function getProductImage(product) {
     if (!product.image_path) {
       return "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
@@ -53,6 +188,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return data.publicUrl;
   }
 
+  // SHOP MESSAGE
   function showMessage(message) {
     if (shopMessage) {
       shopMessage.textContent = message;
@@ -60,6 +196,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // ADD TO BAG
   function addToBag(productId) {
     const product = products.find(item => item.id === productId);
 
@@ -74,13 +211,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     bag.push(productId);
 
-    localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bag));
+    localStorage.setItem(
+      BAG_STORAGE_KEY,
+      JSON.stringify(bag)
+    );
 
     updateBagCount();
 
     alert("Added to your bag!");
   }
 
+  // CREATE PRODUCT CARD
   function createProductCard(product) {
     const card = document.createElement("article");
     card.className = "product-card";
@@ -93,6 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
     image.src = getProductImage(product);
     image.alt = product.name;
     image.loading = "lazy";
+
     image.onerror = () => {
       image.src = "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
     };
@@ -100,7 +242,9 @@ document.addEventListener("DOMContentLoaded", () => {
     link.appendChild(image);
 
     const category = document.createElement("p");
-    category.textContent = String(product.category || "Fashion").toUpperCase();
+    category.textContent = String(
+      product.category || "Fashion"
+    ).toUpperCase();
 
     const nameLink = document.createElement("a");
     nameLink.href = link.href;
@@ -123,7 +267,10 @@ document.addEventListener("DOMContentLoaded", () => {
     button.className = "add-to-bag";
     button.type = "button";
     button.textContent = "Add to bag";
-    button.addEventListener("click", () => addToBag(product.id));
+
+    button.addEventListener("click", () => {
+      addToBag(product.id);
+    });
 
     card.appendChild(link);
     card.appendChild(category);
@@ -135,11 +282,17 @@ document.addEventListener("DOMContentLoaded", () => {
     return card;
   }
 
+  // RENDER PRODUCTS
   function renderProducts() {
     if (!productGrid) return;
 
-    const searchTerm = (searchInput?.value || "").trim().toLowerCase();
-    const selectedCategory = (categoryFilter?.value || "all").toLowerCase();
+    const searchTerm = (
+      searchInput?.value || ""
+    ).trim().toLowerCase();
+
+    const selectedCategory = (
+      categoryFilter?.value || "all"
+    ).toLowerCase();
 
     const filteredProducts = products.filter(product => {
       const matchesSearch =
@@ -162,6 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "Our collection is being updated. Please check back soon."
           : "No products match your search. Try another search or category."
       );
+
       return;
     }
 
@@ -174,6 +328,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // LOAD PRODUCTS FROM SUPABASE
   async function loadProducts() {
     if (!supabaseClient) {
       showMessage("The shop could not connect. Please refresh the page.");
@@ -185,14 +340,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const { data, error } = await supabaseClient
       .from("products")
-      .select("id, name, description, category, size, item_condition, selling_price, quantity_available, image_path, status")
+      .select(
+        "id, name, description, category, size, item_condition, selling_price, quantity_available, image_path, status"
+      )
       .eq("status", "published")
       .gt("quantity_available", 0)
       .order("created_at", { ascending: false });
 
     if (error) {
       console.error("Could not load products:", error);
-      showMessage("We couldn't load the collection. Please refresh and try again.");
+
+      showMessage(
+        "We couldn't load the collection. Please refresh and try again."
+      );
+
       return;
     }
 
@@ -200,6 +361,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderProducts();
   }
 
+  // SEARCH AND FILTER
   if (searchInput) {
     searchInput.addEventListener("input", renderProducts);
   }
@@ -217,16 +379,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  if (menuToggle && mainNav) {
-    menuToggle.addEventListener("click", () => {
-      mainNav.classList.toggle("nav-open");
-    });
-  }
-
+  // FOOTER YEAR
   if (currentYear) {
-    currentYear.textContent = String(new Date().getFullYear());
+    currentYear.textContent = String(
+      new Date().getFullYear()
+    );
   }
 
+  // INITIALISE
   updateBagCount();
   loadProducts();
 });
