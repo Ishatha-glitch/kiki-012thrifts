@@ -43,6 +43,67 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ========================================
 
   const navLinks = document.querySelectorAll(".admin-nav a");
+  
+  // ========================================
+  // MOBILE ADMIN NAVIGATION DRAWER
+  // ========================================
+
+  const adminLayout = document.querySelector(".admin-layout");
+  const adminSidebar = document.getElementById("adminSidebar");
+  const adminMenuToggle = document.getElementById("adminMenuToggle");
+
+  function closeAdminMenu() {
+    if (!adminLayout || !adminMenuToggle) return;
+
+    adminLayout.classList.remove("nav-open");
+    adminMenuToggle.setAttribute("aria-expanded", "false");
+    adminMenuToggle.setAttribute("aria-label", "Open admin navigation");
+    document.body.style.overflow = "";
+  }
+
+  function toggleAdminMenu() {
+    if (!adminLayout || !adminMenuToggle || !adminSidebar) return;
+
+    const isOpen = adminLayout.classList.toggle("nav-open");
+
+    adminMenuToggle.setAttribute("aria-expanded", String(isOpen));
+    adminMenuToggle.setAttribute(
+      "aria-label",
+      isOpen ? "Close admin navigation" : "Open admin navigation"
+    );
+
+    document.body.style.overflow = isOpen ? "hidden" : "";
+  }
+
+  if (adminMenuToggle && adminLayout && adminSidebar) {
+    adminMenuToggle.addEventListener("click", toggleAdminMenu);
+
+    navLinks.forEach(link => {
+      link.addEventListener("click", closeAdminMenu);
+    });
+
+    adminLayout.addEventListener("click", event => {
+      if (
+        event.target === adminLayout &&
+        adminLayout.classList.contains("nav-open")
+      ) {
+        closeAdminMenu();
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        closeAdminMenu();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 700) {
+        closeAdminMenu();
+      }
+    });
+  }
+
   const sections = document.querySelectorAll(
     ".admin-main .admin-section[id]"
   );
