@@ -33,7 +33,41 @@ document.addEventListener("DOMContentLoaded", () => {
   const navBackdrop = document.getElementById("navBackdrop");
 
   const BAG_STORAGE_KEY = "kiki012_bag_v2";
+  
+// GUEST ACCOUNT PROMPT
+const accountPrompt = document.getElementById("accountPrompt");
+const closeAccountPrompt = document.getElementById("closeAccountPrompt");
+const continueShopping = document.getElementById("continueShopping");
 
+function openAccountPrompt() {
+  if (accountPrompt) {
+    accountPrompt.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+}
+
+function closeAccountPromptWindow() {
+  if (accountPrompt) {
+    accountPrompt.hidden = true;
+    document.body.style.overflow = "";
+  }
+}
+
+if (closeAccountPrompt) {
+  closeAccountPrompt.addEventListener("click", closeAccountPromptWindow);
+}
+
+if (continueShopping) {
+  continueShopping.addEventListener("click", closeAccountPromptWindow);
+}
+
+if (accountPrompt) {
+  accountPrompt.addEventListener("click", event => {
+    if (event.target === accountPrompt) {
+      closeAccountPromptWindow();
+    }
+  });
+}
   let products = [];
 
   // PRICE FORMATTING
