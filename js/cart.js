@@ -3,8 +3,7 @@
 
 /*
   KIKI 012THRIFTS
-  Shopping bag — reads real products from Supabase.
-  Uses the same local bag storage as the homepage and product page.
+  Shopping bag — reads and updates the customer's Supabase bag.
 */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -21,27 +20,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     year: document.getElementById("currentYear")
   };
 
-  let bag = loadBag();
+  let user = null;
+  let bag = [];
   let products = [];
-
-  function loadBag() {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
-      );
-
-      return Array.isArray(saved)
-        ? [...new Set(saved.filter(id => typeof id === "string"))]
-        : [];
-    } catch (error) {
-      console.warn("Could not read shopping bag:", error);
-      return [];
-    }
-  }
-
-  function saveBag() {
-    localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bag));
-  }
 
   function formatPrice(amount) {
     return "KSh " + Number(amount).toLocaleString("en-KE");
@@ -50,6 +31,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateBagCount() {
     if (elements.bagCount) {
       elements.bagCount.textContent = String(bag.length);
+    }
+  }
+
+  function syncLocalBag() {
+    try {
+      localStorage.setItem(
+        BAG_STORAGE_KEY,
+        JSON.stringify(bag)
+      );
+    } catch (error) {
+      console.warn("Could not synchronize browser bag:", error);
     }
   }
 
@@ -117,7 +109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     removeButton.textContent = "Remove";
 
     removeButton.addEventListener("click", () => {
-      removeProduct(product.id);
+      removeProduct(product.id, removeButton);
     });
 
     information.append(
@@ -134,17 +126,35 @@ document.addEventListener("DOMContentLoaded", async () => {
     return item;
   }
 
-  function removeProduct(productId) {
+  async function removeProduct(productId, button) {
+    if (!user) return;
+
+    button.disabled = true;
+    button.textContent = "Removing...";
+
+    const { error } = await client
+      .from("customer_bag")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("product_id", productId);
+
+    if (error) {
+      console.error("Could not remove bag item:", error);
+      button.disabled = false;
+      button.textContent = "Remove";
+      alert("We couldn't remove this item. Please try again.");
+      return;
+    }
+
     bag = bag.filter(id => id !== productId);
     products = products.filter(product => product.id !== productId);
 
-    saveBag();
+    syncLocalBag();
     renderCart();
   }
 
   function renderCart() {
     elements.items.replaceChildren();
-
     updateBagCount();
 
     if (products.length === 0) {
@@ -169,17 +179,60 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function loadCart() {
     if (!client) {
-      showMessage("We couldn't connect to the shop. Please refresh the page.");
+      showMessage("We couldn't connect to the shop. Please refresh.");
       return;
     }
+
+    showMessage("Checking your account and loading your bag...");
+
+    const { data: authData, error: authError } =
+      await client.auth.getUser();
+
+    if (authError) {
+      console.error("Account check failed:", authError);
+      showMessage("We couldn't verify your account. Please refresh.");
+      return;
+    }
+
+    user = authData.user;
+
+    if (!user) {
+      bag = [];
+      updateBagCount();
+      showMessage(
+        "Please sign in to view your saved shopping bag. Sign in or create an account."
+      );
+
+      const link = document.createElement("a");
+      link.href = "account.html#signInForm";
+      link.textContent = "Go to your account →";
+      link.className = "button";
+
+      elements.items.appendChild(link);
+      return;
+    }
+
+    // Read this customer's bag from Supabase.
+    const { data: bagRows, error: bagError } = await client
+      .from("customer_bag")
+      .select("product_id, quantity")
+      .eq("user_id", user.id);
+
+    if (bagError) {
+      console.error("Could not load customer bag:", bagError);
+      showMessage("We couldn't load your bag. Please try again.");
+      return;
+    }
+
+    bag = (bagRows || []).map(row => row.product_id);
+    syncLocalBag();
+    updateBagCount();
 
     if (bag.length === 0) {
       products = [];
       renderCart();
       return;
     }
-
-    showMessage("Loading your selected finds...");
 
     const { data, error } = await client
       .from("products")
@@ -192,18 +245,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (error) {
       console.error("Could not load bag products:", error);
-      showMessage("We couldn't load your bag. Please refresh and try again.");
+      showMessage("We couldn't load your products. Please refresh.");
       return;
     }
 
     products = data || [];
 
-    // Remove products that are no longer published or available.
-    const availableIds = new Set(products.map(product => product.id));
-    bag = bag.filter(id => availableIds.has(id));
-    saveBag();
-
-    // Keep the same order in which items were added.
+    // Keep the original bag order.
     products.sort((a, b) => bag.indexOf(a.id) - bag.indexOf(b.id));
 
     renderCart();
@@ -213,6 +261,5 @@ document.addEventListener("DOMContentLoaded", async () => {
     elements.year.textContent = String(new Date().getFullYear());
   }
 
-  updateBagCount();
   await loadCart();
 });
