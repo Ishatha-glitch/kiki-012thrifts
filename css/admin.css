@@ -731,3 +731,165 @@ a {
     overflow: hidden;
   }
 }
+
+/* =========================================
+   18. DELIVERY MANAGEMENT WORKSPACE
+   ========================================= */
+
+#deliveryManagement .admin-panel {
+  padding: 22px;
+  border-radius: 8px;
+}
+
+#deliveryManagement form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--admin-border);
+  background: #faf9f5;
+}
+
+#deliveryManagement form input,
+#deliveryManagement form select,
+#deliveryManagement form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid var(--admin-border);
+  border-radius: 4px;
+  background: var(--admin-white);
+  color: var(--admin-charcoal);
+  outline: none;
+}
+
+#deliveryManagement form input:focus,
+#deliveryManagement form select:focus,
+#deliveryManagement form textarea:focus {
+  border-color: var(--admin-olive);
+  box-shadow: 0 0 0 3px rgba(130, 149, 46, 0.12);
+}
+
+#deliveryManagement form textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+#deliveryManagement form button[type="submit"] {
+  min-height: 43px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--admin-charcoal);
+  color: var(--admin-white);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+#deliveryManagement form button[type="submit"]:hover {
+  background: var(--admin-olive);
+}
+
+#deliveryManagement form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#dispatchCentresList,
+#deliveryZonesList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 28px;
+}
+
+.delivery-management-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  background: var(--admin-white);
+}
+
+.delivery-management-card h4 {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.delivery-management-card p {
+  margin-bottom: 6px;
+  color: var(--admin-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.delivery-management-card .product-status {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.delivery-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.delivery-management-actions button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 4px;
+  background: var(--admin-cream);
+  color: var(--admin-charcoal);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delivery-management-actions button:hover {
+  border-color: var(--admin-olive);
+  background: var(--admin-olive);
+  color: white;
+}
+
+.delivery-management-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#deliveryManagementMessage {
+  margin-top: 14px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Delivery management on phones */
+
+@media (max-width: 700px) {
+  #deliveryManagement .admin-panel {
+    padding: 14px;
+  }
+
+  #deliveryManagement form {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+
+  #dispatchCentresList,
+  #deliveryZonesList {
+    grid-template-columns: 1fr;
+  }
+
+  .delivery-management-card {
+    padding: 16px;
+  }
+}
