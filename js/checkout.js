@@ -3,283 +3,298 @@
 
 /*
   KIKI 012THRIFTS
-  Front-end checkout preview.
+  Checkout preview using real Supabase products.
 
-  IMPORTANT:
-  This version does not send orders or process payments.
-  Customer form details are not saved in browser storage.
+  Customers can select which bag items to include.
+  Unselected items remain in the shopping bag.
+  This version does not submit orders or process payments.
 */
 
-// ========================================
-// 1. PRODUCT INFORMATION
-// ========================================
+document.addEventListener("DOMContentLoaded", async function () {
+  const BAG_STORAGE_KEY = "kiki012_bag_v2";
+  const client = window.supabaseClient;
 
-const checkoutProducts = {
-  "1": {
-    name: "Everyday Denim Jacket",
-    category: "Outerwear",
-    size: "M",
-    price: 1500,
-    image: "https://images.unsplash.com/photo-1543076447-215ad9ba6923?auto=format&fit=crop&w=600&q=80"
-  },
+  const form = document.getElementById("checkoutForm");
+  const itemsContainer = document.getElementById("checkoutItems");
+  const itemCountElement = document.getElementById("checkoutItemCount");
+  const subtotalElement = document.getElementById("checkoutSubtotal");
+  const totalElement = document.getElementById("checkoutTotal");
+  const bagCountElement = document.getElementById("bagCount");
+  const feedback = document.getElementById("checkoutFeedback");
+  const currentYear = document.getElementById("currentYear");
 
-  "2": {
-    name: "Classic Graphic Tee",
-    category: "Tops",
-    size: "L",
-    price: 650,
-    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80"
-  },
+  const deliveryFields = document.getElementById("deliveryFields");
+  const pickupFields = document.getElementById("pickupFields");
 
-  "3": {
-    name: "Relaxed Cargo Trousers",
-    category: "Bottoms",
-    size: "Waist 32",
-    price: 1200,
-    image: "https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=600&q=80"
-  },
+  const deliveryCounty = document.getElementById("deliveryCounty");
+  const deliveryTown = document.getElementById("deliveryTown");
+  const deliveryAddress = document.getElementById("deliveryAddress");
+  const pickupArea = document.getElementById("pickupArea");
 
-  "4": {
-    name: "Streetwear Hoodie",
-    category: "Tops",
-    size: "M",
-    price: 950,
-    image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80"
+  let bagIds = [];
+  let products = [];
+  let selectedIds = new Set();
+
+  function formatPrice(amount) {
+    return "KSh " + Number(amount).toLocaleString("en-KE");
   }
-};
 
-// ========================================
-// 2. CONNECT TO THE HTML
-// ========================================
+  function loadBag() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
+      );
 
-const checkoutForm = document.getElementById("checkoutForm");
-const checkoutItems = document.getElementById("checkoutItems");
+      if (!Array.isArray(saved)) {
+        return [];
+      }
 
-const checkoutItemCount = document.getElementById("checkoutItemCount");
-const checkoutSubtotal = document.getElementById("checkoutSubtotal");
-const checkoutTotal = document.getElementById("checkoutTotal");
+      return [...new Set(saved.filter(
+        id => typeof id === "string"
+      ))];
 
-const bagCount = document.getElementById("bagCount");
-const currentYear = document.getElementById("currentYear");
+    } catch (error) {
+      console.error("Could not read shopping bag:", error);
+      return [];
+    }
+  }
 
-const deliveryFields = document.getElementById("deliveryFields");
-const pickupFields = document.getElementById("pickupFields");
-
-const deliveryCounty = document.getElementById("deliveryCounty");
-const deliveryTown = document.getElementById("deliveryTown");
-const deliveryAddress = document.getElementById("deliveryAddress");
-const pickupArea = document.getElementById("pickupArea");
-
-const checkoutFeedback = document.getElementById("checkoutFeedback");
-
-// ========================================
-// 3. SHOPPING BAG
-// ========================================
-
-const BAG_STORAGE_KEY = "kiki012_demo_bag_v1";
-
-function loadCheckoutBag() {
-  try {
-    const savedBag = localStorage.getItem(BAG_STORAGE_KEY);
-
-    if (!savedBag) {
-      return {};
+  function getImageUrl(product) {
+    if (!product.image_path || !client) {
+      return "";
     }
 
-    const parsedBag = JSON.parse(savedBag);
+    const result = client.storage
+      .from("product-images")
+      .getPublicUrl(product.image_path);
 
-    if (
-      parsedBag === null ||
-      typeof parsedBag !== "object" ||
-      Array.isArray(parsedBag)
-    ) {
-      return {};
+    return result.data?.publicUrl || "";
+  }
+
+  function updateTotals() {
+    const selectedProducts = products.filter(
+      product => selectedIds.has(product.id)
+    );
+
+    const subtotal = selectedProducts.reduce(
+      (sum, product) => sum + Number(product.selling_price || 0),
+      0
+    );
+
+    itemCountElement.textContent = String(selectedProducts.length);
+    subtotalElement.textContent = formatPrice(subtotal);
+    totalElement.textContent = formatPrice(subtotal);
+
+    if (bagCountElement) {
+      bagCountElement.textContent = String(bagIds.length);
     }
 
-    return parsedBag;
-
-  } catch (error) {
-    console.warn("Could not read the shopping bag.", error);
-    return {};
-  }
-}
-
-const checkoutBag = loadCheckoutBag();
-
-// ========================================
-// 4. PRICE FORMATTING
-// ========================================
-
-function formatCheckoutPrice(amount) {
-  return "KSh " + amount.toLocaleString("en-KE");
-}
-
-// ========================================
-// 5. DISPLAY THE ORDER
-// ========================================
-
-function renderCheckoutSummary() {
-  if (!checkoutItems) {
-    return;
+    return {
+      count: selectedProducts.length,
+      subtotal,
+      products: selectedProducts
+    };
   }
 
-  checkoutItems.replaceChildren();
+  function renderProducts() {
+    itemsContainer.replaceChildren();
 
-  let itemCount = 0;
-  let subtotal = 0;
+    products.forEach(function (product) {
+      const item = document.createElement("div");
+      item.className = "summary-product";
 
-  Object.keys(checkoutBag).forEach(function (productId) {
-    const product = checkoutProducts[productId];
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selectedIds.has(product.id);
+      checkbox.setAttribute(
+        "aria-label",
+        "Include " + product.name + " in this order"
+      );
+      checkbox.style.width = "17px";
+      checkbox.style.height = "17px";
+      checkbox.style.minHeight = "17px";
+      checkbox.style.cursor = "pointer";
 
-    if (!product || checkoutBag[productId] !== true) {
+      const image = document.createElement("img");
+      image.src = getImageUrl(product);
+      image.alt = product.name;
+      image.loading = "lazy";
+
+      const information = document.createElement("div");
+
+      const name = document.createElement("h3");
+      name.textContent = product.name;
+
+      const details = document.createElement("p");
+      details.textContent =
+        (product.category || "Clothing") +
+        (product.size ? " · Size " + product.size : "");
+
+      const price = document.createElement("strong");
+      price.textContent = formatPrice(product.selling_price);
+
+      information.appendChild(name);
+      information.appendChild(details);
+
+      item.style.gridTemplateColumns = "20px 65px 1fr auto";
+
+      item.appendChild(checkbox);
+      item.appendChild(image);
+      item.appendChild(information);
+      item.appendChild(price);
+
+      checkbox.addEventListener("change", function () {
+        if (checkbox.checked) {
+          selectedIds.add(product.id);
+        } else {
+          selectedIds.delete(product.id);
+        }
+
+        updateTotals();
+      });
+
+      itemsContainer.appendChild(item);
+    });
+
+    updateTotals();
+  }
+
+  function showMessage(headingText, messageText) {
+    itemsContainer.replaceChildren();
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "checkout-notice";
+
+    const heading = document.createElement("h3");
+    heading.textContent = headingText;
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = messageText;
+
+    wrapper.appendChild(heading);
+    wrapper.appendChild(paragraph);
+    itemsContainer.appendChild(wrapper);
+
+    form.hidden = true;
+  }
+
+  async function loadProducts() {
+    bagIds = loadBag();
+
+    if (bagCountElement) {
+      bagCountElement.textContent = String(bagIds.length);
+    }
+
+    if (bagIds.length === 0) {
+      showMessage(
+        "Your bag is empty.",
+        "Add products to your bag before checking out."
+      );
       return;
     }
 
-    itemCount++;
-    subtotal += product.price;
-
-    const item = document.createElement("div");
-    item.className = "summary-product";
-
-    const image = document.createElement("img");
-    image.src = product.image;
-    image.alt = product.name;
-
-    const information = document.createElement("div");
-
-    const name = document.createElement("h3");
-    name.textContent = product.name;
-
-    const details = document.createElement("p");
-    details.textContent = product.category + " · Size " + product.size;
-
-    information.appendChild(name);
-    information.appendChild(details);
-
-    const price = document.createElement("strong");
-    price.textContent = formatCheckoutPrice(product.price);
-
-    item.appendChild(image);
-    item.appendChild(information);
-    item.appendChild(price);
-
-    checkoutItems.appendChild(item);
-  });
-
-  checkoutItemCount.textContent = String(itemCount);
-  checkoutSubtotal.textContent = formatCheckoutPrice(subtotal);
-  checkoutTotal.textContent = formatCheckoutPrice(subtotal);
-
-  if (bagCount) {
-    bagCount.textContent = String(itemCount);
-  }
-
-  return {
-    itemCount: itemCount,
-    subtotal: subtotal
-  };
-}
-
-// ========================================
-// 6. DELIVERY AND PICKUP OPTIONS
-// ========================================
-
-function updateFulfilmentFields() {
-  const selectedOption = document.querySelector(
-    'input[name="fulfilment"]:checked'
-  );
-
-  const fulfilment = selectedOption ? selectedOption.value : "";
-
-  const isDelivery = fulfilment === "delivery";
-  const isPickup = fulfilment === "pickup";
-
-  deliveryFields.hidden = !isDelivery;
-  pickupFields.hidden = !isPickup;
-
-  deliveryCounty.required = isDelivery;
-  deliveryTown.required = isDelivery;
-  deliveryAddress.required = isDelivery;
-
-  pickupArea.required = isPickup;
-}
-
-document.querySelectorAll('input[name="fulfilment"]').forEach(function (option) {
-  option.addEventListener("change", updateFulfilmentFields);
-});
-
-// ========================================
-// 7. CHECK THAT THE BAG IS NOT EMPTY
-// ========================================
-
-const orderSummary = renderCheckoutSummary();
-
-if (!orderSummary || orderSummary.itemCount === 0) {
-  checkoutForm.hidden = true;
-
-  const message = document.createElement("div");
-  message.className = "checkout-feedback";
-
-  const heading = document.createElement("h3");
-  heading.textContent = "Your bag is empty.";
-
-  const paragraph = document.createElement("p");
-  paragraph.textContent = "Add a product to your bag before checking out.";
-
-  const link = document.createElement("a");
-  link.href = "index.html#shop";
-  link.className = "back-to-bag";
-  link.textContent = "Explore the collection";
-
-  message.appendChild(heading);
-  message.appendChild(paragraph);
-  message.appendChild(link);
-
-  checkoutItems.parentElement.insertBefore(
-    message,
-    checkoutItems.nextSibling
-  );
-
-}
-
-// ========================================
-// 8. CHECKOUT FORM PREVIEW
-// ========================================
-
-if (checkoutForm) {
-  checkoutForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-
-    if (!checkoutForm.checkValidity()) {
-      checkoutForm.reportValidity();
+    if (!client) {
+      showMessage(
+        "Connection unavailable.",
+        "We could not connect to the shop. Please refresh and try again."
+      );
       return;
     }
 
-    const selectedFulfilment = document.querySelector(
+    const { data, error } = await client
+      .from("products")
+      .select(
+        "id, name, category, size, selling_price, image_path, status, quantity_available"
+      )
+      .in("id", bagIds)
+      .eq("status", "published")
+      .gt("quantity_available", 0);
+
+    if (error) {
+      console.error("Checkout product loading error:", error);
+
+      showMessage(
+        "Could not load your products.",
+        "Please refresh the page or return to your shopping bag."
+      );
+      return;
+    }
+
+    products = data || [];
+
+    if (products.length === 0) {
+      showMessage(
+        "No available products found.",
+        "The products in your bag may have sold out. Please return to your bag."
+      );
+      return;
+    }
+
+    selectedIds = new Set(products.map(product => product.id));
+
+    if (products.length < bagIds.length) {
+      const notice = document.createElement("p");
+      notice.className = "checkout-notice";
+      notice.textContent =
+        "Some items in your bag are no longer available and have been excluded from checkout.";
+
+      itemsContainer.before(notice);
+    }
+
+    renderProducts();
+  }
+
+  function updateFulfilmentFields() {
+    const selected = document.querySelector(
       'input[name="fulfilment"]:checked'
     );
 
-    const selectedPayment = document.querySelector(
-      'input[name="paymentMethod"]:checked'
-    );
+    const method = selected ? selected.value : "";
 
-    if (!selectedFulfilment || !selectedPayment) {
+    const isDelivery = method === "delivery";
+    const isPickup = method === "pickup";
+
+    deliveryFields.hidden = !isDelivery;
+    pickupFields.hidden = !isPickup;
+
+    deliveryCounty.required = isDelivery;
+    deliveryTown.required = isDelivery;
+    deliveryAddress.required = isDelivery;
+    pickupArea.required = isPickup;
+  }
+
+  document
+    .querySelectorAll('input[name="fulfilment"]')
+    .forEach(function (option) {
+      option.addEventListener("change", updateFulfilmentFields);
+    });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    if (!form.checkValidity()) {
+      form.reportValidity();
       return;
     }
 
-    const customerName = document.getElementById("customerName").value.trim();
+    const order = updateTotals();
 
-    const fulfilmentText =
-      selectedFulfilment.value === "delivery"
-        ? "Delivery to your address"
-        : "Pickup";
+    if (order.count === 0) {
+      alert("Please select at least one product for this order.");
+      return;
+    }
 
-    const paymentText =
-      selectedPayment.value === "mpesa"
-        ? "M-Pesa"
-        : "Debit or credit card";
+    const fulfilment = document.querySelector(
+      'input[name="fulfilment"]:checked'
+    );
 
-    checkoutFeedback.replaceChildren();
+    const payment = document.querySelector(
+      'input[name="paymentMethod"]:checked'
+    );
+
+    const customerName = document
+      .getElementById("customerName")
+      .value.trim();
 
     const heading = document.createElement("h3");
     heading.textContent = "Checkout preview complete";
@@ -287,38 +302,41 @@ if (checkoutForm) {
     const message = document.createElement("p");
     message.textContent =
       "Thank you, " + customerName +
-      ". Your selected delivery method is " + fulfilmentText +
-      " and your preferred payment method is " + paymentText + ".";
+      ". You selected " + order.count +
+      " item(s), with an item total of " +
+      formatPrice(order.subtotal) + ".";
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Fulfilment: " +
+      (fulfilment.value === "delivery" ? "Delivery" : "Pickup") +
+      ". Payment preference: " +
+      (payment.value === "mpesa" ? "M-Pesa" : "Card") + ".";
 
     const notice = document.createElement("p");
     notice.textContent =
-      "This is only a demonstration. Your order has NOT been submitted, " +
-      "your personal details have NOT been saved, and no payment has been made. " +
-      "We will connect the secure order and payment services in a later stage.";
+      "This is only a preview. No order has been submitted and no payment has been made. Your unselected products remain in your shopping bag.";
 
-    checkoutFeedback.appendChild(heading);
-    checkoutFeedback.appendChild(message);
-    checkoutFeedback.appendChild(notice);
+    feedback.replaceChildren(
+      heading,
+      message,
+      details,
+      notice
+    );
 
-    checkoutFeedback.hidden = false;
+    feedback.hidden = false;
 
-    checkoutFeedback.scrollIntoView({
+    feedback.scrollIntoView({
       behavior: "smooth",
       block: "center"
     });
   });
-}
 
-// ========================================
-// 9. COPYRIGHT YEAR
-// ========================================
+  if (currentYear) {
+    currentYear.textContent = String(new Date().getFullYear());
+  }
 
-if (currentYear) {
-  currentYear.textContent = String(new Date().getFullYear());
-}
+  updateFulfilmentFields();
 
-// ========================================
-// 10. INITIALISE CHECKOUT
-// ========================================
-
-updateFulfilmentFields();
+  await loadProducts();
+});
