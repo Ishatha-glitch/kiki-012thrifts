@@ -4,24 +4,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <meta name="description" content="Discover unique thrift fashion at KIKI 012THRIFTS.">
+  <meta name="description" content="View product details at KIKI 012THRIFTS.">
 
   <title>Product Details | KIKI 012THRIFTS</title>
 
   <link rel="stylesheet" href="css/styles.css">
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
   <script src="js/product.js" defer></script>
 </head>
 
 <body>
-
   <div class="announcement">
     GOOD FINDS. BETTER STORIES. WELCOME TO KIKI 012THRIFTS.
   </div>
 
   <header class="site-header">
-
     <a href="index.html" class="logo">
       KIKI <span>012</span>
       <small>THRIFTS</small>
@@ -39,11 +38,9 @@
         Bag (<span id="bagCount">0</span>)
       </a>
     </div>
-
   </header>
 
   <main class="product-details-page">
-
     <div class="product-breadcrumb">
       <a href="index.html">Home</a>
       <span>/</span>
@@ -52,8 +49,7 @@
       <span id="breadcrumbName">Product</span>
     </div>
 
-    <section class="product-details">
-
+    <section class="product-details" id="productDetails">
       <div class="product-detail-image">
         <img
           id="detailImage"
@@ -63,7 +59,6 @@
       </div>
 
       <div class="product-detail-info">
-
         <p class="eyebrow" id="detailCategory">
           KIKI 012THRIFTS COLLECTION
         </p>
@@ -71,13 +66,11 @@
         <h1 id="detailName">Loading product...</h1>
 
         <p class="detail-price" id="detailPrice"></p>
-
         <p class="detail-condition" id="detailCondition"></p>
 
         <div class="detail-divider"></div>
 
         <h3>Product description</h3>
-
         <p id="detailDescription"></p>
 
         <div class="detail-specifications">
@@ -90,32 +83,28 @@
           class="button detail-add-button"
           id="detailAddButton"
           type="button"
+          disabled
         >
-          Add to bag
+          Loading...
         </button>
 
         <p class="detail-notice">
           Every thrift find deserves a second chapter.
         </p>
-
       </div>
-
     </section>
 
+    <p id="productPageMessage" role="status"></p>
   </main>
 
   <footer class="footer">
-
     <a href="index.html" class="logo">
       KIKI <span>012</span>
       <small>THRIFTS</small>
     </a>
 
     <p>THRIFT. DISCOVER. OWN YOUR STYLE.</p>
-
     <p>© <span id="currentYear"></span> KIKI 012THRIFTS.</p>
-
   </footer>
-
 </body>
 </html>
