@@ -3,310 +3,216 @@
 
 /*
   KIKI 012THRIFTS
-  Shopping bag functionality
-
-  This version uses browser localStorage.
-  Checkout and payments will be connected later.
+  Shopping bag — reads real products from Supabase.
+  Uses the same local bag storage as the homepage and product page.
 */
 
-// ========================================
-// 1. PRODUCT INFORMATION
-// ========================================
+document.addEventListener("DOMContentLoaded", async () => {
+  const client = window.supabaseClient;
+  const BAG_STORAGE_KEY = "kiki012_bag_v2";
 
-const products = {
-  "1": {
-    name: "Everyday Denim Jacket",
-    category: "Outerwear",
-    size: "M",
-    price: 1500,
-    image: "https://images.unsplash.com/photo-1543076447-215ad9ba6923?auto=format&fit=crop&w=600&q=80"
-  },
+  const elements = {
+    items: document.getElementById("cartItems"),
+    empty: document.getElementById("emptyCart"),
+    summary: document.getElementById("cartSummary"),
+    itemCount: document.getElementById("cartItemCount"),
+    total: document.getElementById("cartTotal"),
+    bagCount: document.getElementById("bagCount"),
+    year: document.getElementById("currentYear")
+  };
 
-  "2": {
-    name: "Classic Graphic Tee",
-    category: "Tops",
-    size: "L",
-    price: 650,
-    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80"
-  },
+  let bag = loadBag();
+  let products = [];
 
-  "3": {
-    name: "Relaxed Cargo Trousers",
-    category: "Bottoms",
-    size: "Waist 32",
-    price: 1200,
-    image: "https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=600&q=80"
-  },
+  function loadBag() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
+      );
 
-  "4": {
-    name: "Streetwear Hoodie",
-    category: "Tops",
-    size: "M",
-    price: 950,
-    image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80"
+      return Array.isArray(saved)
+        ? [...new Set(saved.filter(id => typeof id === "string"))]
+        : [];
+    } catch (error) {
+      console.warn("Could not read shopping bag:", error);
+      return [];
+    }
   }
-};
 
-// ========================================
-// 2. CONNECT TO HTML
-// ========================================
+  function saveBag() {
+    localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(bag));
+  }
 
-const cartItemsContainer = document.getElementById("cartItems");
-const emptyCartMessage = document.getElementById("emptyCart");
-const cartSummary = document.getElementById("cartSummary");
+  function formatPrice(amount) {
+    return "KSh " + Number(amount).toLocaleString("en-KE");
+  }
 
-const cartItemCount = document.getElementById("cartItemCount");
-const cartTotal = document.getElementById("cartTotal");
+  function updateBagCount() {
+    if (elements.bagCount) {
+      elements.bagCount.textContent = String(bag.length);
+    }
+  }
 
-const bagCount = document.getElementById("bagCount");
-const currentYear = document.getElementById("currentYear");
-
-// ========================================
-// 3. SHOPPING BAG STORAGE
-// ========================================
-
-const BAG_STORAGE_KEY = "kiki012_demo_bag_v1";
-
-// Read the saved shopping bag.
-function loadBag() {
-
-  try {
-
-    const savedBag = localStorage.getItem(BAG_STORAGE_KEY);
-
-    if (!savedBag) {
-      return {};
+  function getProductImage(product) {
+    if (!product.image_path) {
+      return "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
     }
 
-    const parsedBag = JSON.parse(savedBag);
+    const { data } = client.storage
+      .from("product-images")
+      .getPublicUrl(product.image_path);
 
-    if (
-      parsedBag === null ||
-      typeof parsedBag !== "object" ||
-      Array.isArray(parsedBag)
-    ) {
-      return {};
-    }
-
-    return parsedBag;
-
-  } catch (error) {
-
-    console.warn("Could not load the shopping bag.", error);
-
-    return {};
-
+    return data.publicUrl;
   }
 
-}
+  function showMessage(message) {
+    elements.items.replaceChildren();
 
-// Load saved products.
-let bagItems = loadBag();
+    const notice = document.createElement("p");
+    notice.textContent = message;
+    notice.setAttribute("role", "status");
 
-// Save changes to the browser.
-function saveBag() {
+    elements.items.appendChild(notice);
+    elements.empty.hidden = true;
+    elements.summary.hidden = true;
+  }
 
-  try {
+  function createCartItem(product) {
+    const item = document.createElement("article");
+    item.className = "cart-item";
 
-    localStorage.setItem(
-      BAG_STORAGE_KEY,
-      JSON.stringify(bagItems)
+    const image = document.createElement("img");
+    image.src = getProductImage(product);
+    image.alt = product.name;
+    image.loading = "lazy";
+
+    image.onerror = () => {
+      image.src =
+        "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
+    };
+
+    const information = document.createElement("div");
+    information.className = "cart-item-info";
+
+    const name = document.createElement("h2");
+    name.textContent = product.name;
+
+    const category = document.createElement("p");
+    category.textContent = product.category || "Fashion";
+
+    const size = document.createElement("p");
+    size.textContent = "Size: " + (product.size || "Not specified");
+
+    const condition = document.createElement("p");
+    condition.textContent =
+      "Condition: " + (product.item_condition || "Not specified");
+
+    const price = document.createElement("p");
+    price.className = "cart-item-price";
+    price.textContent = formatPrice(product.selling_price);
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-item";
+    removeButton.textContent = "Remove";
+
+    removeButton.addEventListener("click", () => {
+      removeProduct(product.id);
+    });
+
+    information.append(
+      name,
+      category,
+      size,
+      condition,
+      price,
+      removeButton
     );
 
-  } catch (error) {
+    item.append(image, information);
 
-    console.warn("Could not save the shopping bag.", error);
-
+    return item;
   }
 
-}
+  function removeProduct(productId) {
+    bag = bag.filter(id => id !== productId);
+    products = products.filter(product => product.id !== productId);
 
-// ========================================
-// 4. UPDATE BAG COUNT
-// ========================================
-
-function updateBagCount() {
-
-  const totalItems = Object.keys(bagItems).filter(function (id) {
-    return (
-      Object.prototype.hasOwnProperty.call(products, id) &&
-      bagItems[id] === true
-    );
-  }).length;
-
-  if (bagCount) {
-    bagCount.textContent = String(totalItems);
+    saveBag();
+    renderCart();
   }
 
-}
+  function renderCart() {
+    elements.items.replaceChildren();
 
-// ========================================
-// 5. FORMAT PRICES
-// ========================================
+    updateBagCount();
 
-function formatPrice(amount) {
-
-  return "KSh " + amount.toLocaleString("en-KE");
-
-}
-
-// ========================================
-// 6. CREATE A PRODUCT CARD
-// ========================================
-
-function createCartItem(productId, product) {
-
-  // Create the main product container.
-  const item = document.createElement("article");
-
-  item.className = "cart-item";
-
-  // Create the product image.
-  const image = document.createElement("img");
-
-  image.src = product.image;
-  image.alt = product.name;
-
-  // Create the product information area.
-  const information = document.createElement("div");
-
-  information.className = "cart-item-info";
-
-  const name = document.createElement("h2");
-
-  name.textContent = product.name;
-
-  const category = document.createElement("p");
-
-  category.textContent = product.category;
-
-  const size = document.createElement("p");
-
-  size.textContent = "Size: " + product.size;
-
-  const price = document.createElement("p");
-
-  price.className = "cart-item-price";
-  price.textContent = formatPrice(product.price);
-
-  // Create the remove button.
-  const removeButton = document.createElement("button");
-
-  removeButton.type = "button";
-  removeButton.className = "remove-item";
-  removeButton.textContent = "Remove";
-
-  removeButton.addEventListener("click", function () {
-
-    removeProduct(productId);
-
-  });
-
-  // Put information together.
-  information.appendChild(name);
-  information.appendChild(category);
-  information.appendChild(size);
-  information.appendChild(price);
-  information.appendChild(removeButton);
-
-  // Put the image and information inside the product container.
-  item.appendChild(image);
-  item.appendChild(information);
-
-  return item;
-
-}
-
-// ========================================
-// 7. REMOVE A PRODUCT
-// ========================================
-
-function removeProduct(productId) {
-
-  // Delete the selected product from the bag.
-  delete bagItems[productId];
-
-  // Save the updated bag.
-  saveBag();
-
-  // Refresh the page display.
-  renderCart();
-
-}
-
-// ========================================
-// 8. DISPLAY THE SHOPPING BAG
-// ========================================
-
-function renderCart() {
-
-  if (!cartItemsContainer) {
-    return;
-  }
-
-  // Clear the previous display.
-  cartItemsContainer.replaceChildren();
-
-  let totalPrice = 0;
-  let totalItems = 0;
-
-  // Go through every product in the bag.
-  Object.keys(bagItems).forEach(function (productId) {
-
-    const product = products[productId];
-
-    // Ignore unknown or invalid product entries.
-    if (!product || bagItems[productId] !== true) {
+    if (products.length === 0) {
+      elements.empty.hidden = false;
+      elements.summary.hidden = true;
       return;
     }
 
-    // Create and display the product.
-    const productCard = createCartItem(productId, product);
+    let totalPrice = 0;
 
-    cartItemsContainer.appendChild(productCard);
+    products.forEach(product => {
+      elements.items.appendChild(createCartItem(product));
+      totalPrice += Number(product.selling_price);
+    });
 
-    // Calculate the total.
-    totalPrice += product.price;
+    elements.empty.hidden = true;
+    elements.summary.hidden = false;
 
-    totalItems++;
-
-  });
-
-  // Update the bag number.
-  updateBagCount();
-
-  // Display the empty message when there are no products.
-  if (totalItems === 0) {
-
-    emptyCartMessage.hidden = false;
-    cartSummary.hidden = true;
-
-    return;
-
+    elements.itemCount.textContent = String(products.length);
+    elements.total.textContent = formatPrice(totalPrice);
   }
 
-  // Display the order summary.
-  emptyCartMessage.hidden = true;
-  cartSummary.hidden = false;
+  async function loadCart() {
+    if (!client) {
+      showMessage("We couldn't connect to the shop. Please refresh the page.");
+      return;
+    }
 
-  cartItemCount.textContent = String(totalItems);
+    if (bag.length === 0) {
+      products = [];
+      renderCart();
+      return;
+    }
 
-  cartTotal.textContent = formatPrice(totalPrice);
+    showMessage("Loading your selected finds...");
 
-}
+    const { data, error } = await client
+      .from("products")
+      .select(
+        "id, name, category, size, item_condition, selling_price, image_path, status, quantity_available"
+      )
+      .in("id", bag)
+      .eq("status", "published")
+      .gt("quantity_available", 0);
 
-// ========================================
-// 9. COPYRIGHT YEAR
-// ========================================
+    if (error) {
+      console.error("Could not load bag products:", error);
+      showMessage("We couldn't load your bag. Please refresh and try again.");
+      return;
+    }
 
-if (currentYear) {
+    products = data || [];
 
-  currentYear.textContent = String(new Date().getFullYear());
+    // Remove products that are no longer published or available.
+    const availableIds = new Set(products.map(product => product.id));
+    bag = bag.filter(id => availableIds.has(id));
+    saveBag();
 
-}
+    // Keep the same order in which items were added.
+    products.sort((a, b) => bag.indexOf(a.id) - bag.indexOf(b.id));
 
-// ========================================
-// 10. START THE CART PAGE
-// ========================================
+    renderCart();
+  }
 
-renderCart();
+  if (elements.year) {
+    elements.year.textContent = String(new Date().getFullYear());
+  }
+
+  updateBagCount();
+  await loadCart();
+});
