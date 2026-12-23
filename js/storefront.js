@@ -3,7 +3,8 @@
 
 /*
   KIKI 012THRIFTS
-  Customer storefront — responsive navigation and Supabase catalogue.
+  Customer storefront — responsive navigation,
+  Supabase catalogue and guest shopping bags.
 */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -32,42 +33,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeMobileNav = document.getElementById("closeMobileNav");
   const navBackdrop = document.getElementById("navBackdrop");
 
-  const BAG_STORAGE_KEY = "kiki012_bag_v2";
-  
-// GUEST ACCOUNT PROMPT
-const accountPrompt = document.getElementById("accountPrompt");
-const closeAccountPrompt = document.getElementById("closeAccountPrompt");
-const continueShopping = document.getElementById("continueShopping");
+  // GUEST ACCOUNT PROMPT
+  const accountPrompt = document.getElementById("accountPrompt");
+  const closeAccountPrompt = document.getElementById("closeAccountPrompt");
+  const continueShopping = document.getElementById("continueShopping");
 
-function openAccountPrompt() {
-  if (accountPrompt) {
-    accountPrompt.hidden = false;
-    document.body.style.overflow = "hidden";
-  }
-}
-
-function closeAccountPromptWindow() {
-  if (accountPrompt) {
-    accountPrompt.hidden = true;
-    document.body.style.overflow = "";
-  }
-}
-
-if (closeAccountPrompt) {
-  closeAccountPrompt.addEventListener("click", closeAccountPromptWindow);
-}
-
-if (continueShopping) {
-  continueShopping.addEventListener("click", closeAccountPromptWindow);
-}
-
-if (accountPrompt) {
-  accountPrompt.addEventListener("click", event => {
-    if (event.target === accountPrompt) {
-      closeAccountPromptWindow();
-    }
-  });
-}
   let products = [];
 
   // PRICE FORMATTING
@@ -75,25 +45,102 @@ if (accountPrompt) {
     return "KSh " + Number(amount).toLocaleString("en-KE");
   }
 
-  // BAG MANAGEMENT
-  function loadBag() {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(BAG_STORAGE_KEY) || "[]"
-      );
-
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
+  // GUEST ACCOUNT PROMPT CONTROLS
+  function openAccountPrompt() {
+    if (accountPrompt) {
+      accountPrompt.hidden = false;
+      document.body.style.overflow = "hidden";
     }
   }
 
-  function updateBagCount() {
-    const count = String(loadBag().length);
+  function closeAccountPromptWindow() {
+    if (accountPrompt) {
+      accountPrompt.hidden = true;
+      document.body.style.overflow = "";
+    }
+  }
 
-    bagCounts.forEach(element => {
-      element.textContent = count;
+  if (closeAccountPrompt) {
+    closeAccountPrompt.addEventListener(
+      "click",
+      closeAccountPromptWindow
+    );
+  }
+
+  if (continueShopping) {
+    continueShopping.addEventListener(
+      "click",
+      closeAccountPromptWindow
+    );
+  }
+
+  if (accountPrompt) {
+    accountPrompt.addEventListener("click", event => {
+      if (event.target === accountPrompt) {
+        closeAccountPromptWindow();
+      }
     });
+  }
+
+  // SUPABASE USER SESSION
+  async function getCurrentUser() {
+    const { data, error } =
+      await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    return data.session?.user || null;
+  }
+
+  // CREATE A GUEST IDENTITY WHEN NEEDED
+  async function ensureGuestSession() {
+    let user = await getCurrentUser();
+
+    if (user) return user;
+
+    const { data, error } =
+      await supabaseClient.auth.signInAnonymously();
+
+    if (error) throw error;
+
+    if (!data.user) {
+      throw new Error("Could not create a guest session.");
+    }
+
+    return data.user;
+  }
+
+  // UPDATE BAG COUNTS FROM SUPABASE
+  async function updateBagCount() {
+    if (!supabaseClient) return;
+
+    try {
+      const user = await getCurrentUser();
+
+      if (!user) {
+        bagCounts.forEach(element => {
+          element.textContent = "0";
+        });
+        return;
+      }
+
+      const { count, error } = await supabaseClient
+        .from("customer_bag")
+        .select("product_id", {
+          count: "exact",
+          head: true
+        })
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
+      bagCounts.forEach(element => {
+        element.textContent = String(count || 0);
+      });
+
+    } catch (error) {
+      console.error("Could not update bag count:", error);
+    }
   }
 
   // DESKTOP TOOLS MENU
@@ -151,7 +198,10 @@ if (accountPrompt) {
 
     mobileNav.setAttribute("aria-hidden", "false");
     menuToggle.setAttribute("aria-expanded", "true");
-    menuToggle.setAttribute("aria-label", "Close navigation menu");
+    menuToggle.setAttribute(
+      "aria-label",
+      "Close navigation menu"
+    );
 
     document.body.classList.add("nav-locked");
   }
@@ -164,7 +214,10 @@ if (accountPrompt) {
 
     mobileNav.setAttribute("aria-hidden", "true");
     menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open navigation menu");
+    menuToggle.setAttribute(
+      "aria-label",
+      "Open navigation menu"
+    );
 
     document.body.classList.remove("nav-locked");
 
@@ -186,11 +239,17 @@ if (accountPrompt) {
   }
 
   if (closeMobileNav) {
-    closeMobileNav.addEventListener("click", closeMobileMenu);
+    closeMobileNav.addEventListener(
+      "click",
+      closeMobileMenu
+    );
   }
 
   if (navBackdrop) {
-    navBackdrop.addEventListener("click", closeMobileMenu);
+    navBackdrop.addEventListener(
+      "click",
+      closeMobileMenu
+    );
   }
 
   if (mobileNav) {
@@ -206,6 +265,7 @@ if (accountPrompt) {
     if (event.key === "Escape") {
       closeMobileMenu();
       closeToolsMenu();
+      closeAccountPromptWindow();
     }
   });
 
@@ -230,29 +290,63 @@ if (accountPrompt) {
     }
   }
 
-  // ADD TO BAG
-  function addToBag(productId) {
-    const product = products.find(item => item.id === productId);
+  // ADD TO BAG — SAVE TO THE CURRENT USER'S BAG
+  async function addToBag(productId) {
+    const product = products.find(
+      item => item.id === productId
+    );
 
     if (!product) return;
 
-    const bag = loadBag();
-
-    if (bag.includes(productId)) {
-      alert("This item is already in your bag.");
-      return;
-    }
-
-    bag.push(productId);
-
-    localStorage.setItem(
-      BAG_STORAGE_KEY,
-      JSON.stringify(bag)
+    const button = document.querySelector(
+      `.add-to-bag[data-product-id="${productId}"]`
     );
 
-    updateBagCount();
+    try {
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Adding...";
+      }
 
-    alert("Added to your bag!");
+      const user = await ensureGuestSession();
+
+      const { error } = await supabaseClient
+        .from("customer_bag")
+        .upsert(
+          {
+            user_id: user.id,
+            product_id: productId,
+            quantity: 1
+          },
+          {
+            onConflict: "user_id,product_id",
+            ignoreDuplicates: true
+          }
+        );
+
+      if (error) throw error;
+
+      await updateBagCount();
+
+      if (user.is_anonymous) {
+        openAccountPrompt();
+      } else {
+        alert("Added to your bag!");
+      }
+
+    } catch (error) {
+      console.error("Could not add product to bag:", error);
+
+      alert(
+        "We couldn't add this item. Please try again."
+      );
+
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Add to bag";
+      }
+    }
   }
 
   // CREATE PRODUCT CARD
@@ -261,7 +355,8 @@ if (accountPrompt) {
     card.className = "product-card";
 
     const link = document.createElement("a");
-    link.href = "product.html?id=" + encodeURIComponent(product.id);
+    link.href =
+      "product.html?id=" + encodeURIComponent(product.id);
     link.className = "product-detail-link";
 
     const image = document.createElement("img");
@@ -270,7 +365,8 @@ if (accountPrompt) {
     image.loading = "lazy";
 
     image.onerror = () => {
-      image.src = "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
+      image.src =
+        "https://placehold.co/600x750/f5f2eb/20231f?text=KIKI+012";
     };
 
     link.appendChild(image);
@@ -295,12 +391,15 @@ if (accountPrompt) {
       " · " + (product.item_condition || "Pre-loved");
 
     const price = document.createElement("strong");
-    price.textContent = formatPrice(product.selling_price);
+    price.textContent = formatPrice(
+      product.selling_price
+    );
 
     const button = document.createElement("button");
     button.className = "add-to-bag";
     button.type = "button";
     button.textContent = "Add to bag";
+    button.dataset.productId = product.id;
 
     button.addEventListener("click", () => {
       addToBag(product.id);
@@ -330,13 +429,20 @@ if (accountPrompt) {
 
     const filteredProducts = products.filter(product => {
       const matchesSearch =
-        String(product.name || "").toLowerCase().includes(searchTerm) ||
-        String(product.description || "").toLowerCase().includes(searchTerm) ||
-        String(product.category || "").toLowerCase().includes(searchTerm);
+        String(product.name || "")
+          .toLowerCase()
+          .includes(searchTerm) ||
+        String(product.description || "")
+          .toLowerCase()
+          .includes(searchTerm) ||
+        String(product.category || "")
+          .toLowerCase()
+          .includes(searchTerm);
 
       const matchesCategory =
         selectedCategory === "all" ||
-        String(product.category || "").toLowerCase() === selectedCategory;
+        String(product.category || "")
+          .toLowerCase() === selectedCategory;
 
       return matchesSearch && matchesCategory;
     });
@@ -354,7 +460,9 @@ if (accountPrompt) {
     }
 
     filteredProducts.forEach(product => {
-      productGrid.appendChild(createProductCard(product));
+      productGrid.appendChild(
+        createProductCard(product)
+      );
     });
 
     if (shopMessage) {
@@ -365,8 +473,14 @@ if (accountPrompt) {
   // LOAD PRODUCTS FROM SUPABASE
   async function loadProducts() {
     if (!supabaseClient) {
-      showMessage("The shop could not connect. Please refresh the page.");
-      console.error("KIKI Supabase client is unavailable.");
+      showMessage(
+        "The shop could not connect. Please refresh the page."
+      );
+
+      console.error(
+        "KIKI Supabase client is unavailable."
+      );
+
       return;
     }
 
@@ -382,7 +496,10 @@ if (accountPrompt) {
       .order("created_at", { ascending: false });
 
     if (error) {
-      console.error("Could not load products:", error);
+      console.error(
+        "Could not load products:",
+        error
+      );
 
       showMessage(
         "We couldn't load the collection. Please refresh and try again."
@@ -397,17 +514,27 @@ if (accountPrompt) {
 
   // SEARCH AND FILTER
   if (searchInput) {
-    searchInput.addEventListener("input", renderProducts);
+    searchInput.addEventListener(
+      "input",
+      renderProducts
+    );
   }
 
   if (categoryFilter) {
-    categoryFilter.addEventListener("change", renderProducts);
+    categoryFilter.addEventListener(
+      "change",
+      renderProducts
+    );
   }
 
-  document.querySelectorAll("[data-category-link]").forEach(link => {
+  document.querySelectorAll(
+    "[data-category-link]"
+  ).forEach(link => {
     link.addEventListener("click", () => {
       if (categoryFilter) {
-        categoryFilter.value = link.dataset.categoryLink;
+        categoryFilter.value =
+          link.dataset.categoryLink;
+
         renderProducts();
       }
     });
